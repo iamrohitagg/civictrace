@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "CivicTrace",
+    "slug": "civictrace",
+    "scheme": "civictrace",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "in.civictrace.mobile"
+    },
+    "android": {
+      "package": "in.civictrace.mobile"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sharing",
+      "@maplibre/maplibre-react-native",
+      "expo-notifications",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow CivicTrace to photograph civic issues.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose civic evidence photographs.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Associate this report with its location."
+        }
+      ],
+      "expo-web-browser",
+      "./plugins/withPodDeploymentTarget",
+      "expo-build-properties"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

@@ -1,0 +1,11 @@
+.DS_Store
+node_modules/
+.expo/
+.next/
+dist/
+coverage/
+.env*
+!.env.example
+/mobile/android/
+/mobile/ios/
+*.tsbuildinfo
