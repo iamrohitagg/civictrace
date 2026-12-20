@@ -64,8 +64,8 @@ export default function Report() {
       description: notes,
       photos: await uploadPhotos(photos),
     };
-    setProgress('Assessing visible evidence…');
-    const result = await request('/api/ai/analyze-issue', c.assessment, {
+    setProgress('Preparing report…');
+    const result = await request('/api/issues/draft', c.assessment, {
       body: data,
     });
     setCapture(data);
@@ -103,7 +103,7 @@ export default function Report() {
           matches
             ? t('Check for an existing case', 'मिलती समस्याएँ देखें')
             : assessment
-              ? t('Review the assessment', 'आकलन की समीक्षा')
+              ? t('Review your report', 'आकलन की समीक्षा')
               : t('Report an issue', 'समस्या दर्ज करें')
         }
       />
@@ -129,7 +129,7 @@ export default function Report() {
             )}
           </Text>
           <Action
-            label={t('Locate and analyse', 'स्थान लें और जाँचें')}
+            label={t('Prepare report', 'रिपोर्ट तैयार करें')}
             disabled={task.busy || !photos.length}
             onPress={() => task.run(analyze)}
           />
@@ -142,6 +142,50 @@ export default function Report() {
             {capture?.location.accuracy != null
               ? 'GPS ±' + Math.round(capture.location.accuracy) + ' m'
               : 'GPS accuracy unavailable'}
+          </Text>
+          <Text style={styles.section}>Category</Text>
+          <Choices
+            values={c.categories}
+            selected={assessment.category}
+            onSelect={(category) => {
+              const previous = c.reportDefaults[assessment.category];
+              const defaults = c.reportDefaults[category];
+              setAssessment({
+                ...assessment,
+                category,
+                title:
+                  assessment.title === assessment.category ||
+                  assessment.title.startsWith(assessment.category + ' · ')
+                    ? [category, capture?.location.address]
+                        .filter(Boolean)
+                        .join(' · ')
+                        .slice(0, 160)
+                    : assessment.title,
+                description:
+                  assessment.description ===
+                  assessment.category + ' reported at this location.'
+                    ? category + ' reported at this location.'
+                    : assessment.description,
+                impact:
+                  assessment.impact === previous.impact
+                    ? defaults.impact
+                    : assessment.impact,
+                department:
+                  assessment.department === previous.department
+                    ? defaults.department
+                    : assessment.department,
+              });
+            }}
+          />
+          <Text style={styles.section}>Visible severity</Text>
+          <Choices
+            values={c.severities}
+            selected={assessment.severity}
+            onSelect={(severity) => setAssessment({ ...assessment, severity })}
+          />
+          <Text style={styles.body}>
+            Choose the correct category and severity. Check the suggested impact
+            and department before continuing.
           </Text>
           {(['title', 'description', 'impact', 'department'] as const).map(
             (field) => (
@@ -160,21 +204,6 @@ export default function Report() {
               </View>
             ),
           )}
-          <Text style={styles.section}>Category</Text>
-          <Choices
-            values={c.categories}
-            selected={assessment.category}
-            onSelect={(category) => setAssessment({ ...assessment, category })}
-          />
-          <Text style={styles.section}>Visible severity</Text>
-          <Choices
-            values={c.severities}
-            selected={assessment.severity}
-            onSelect={(severity) => setAssessment({ ...assessment, severity })}
-          />
-          <Text style={styles.body}>
-            AI confidence · {Math.round(assessment.confidence * 100)}%
-          </Text>
           <Action
             label="Find similar reports"
             disabled={task.busy}

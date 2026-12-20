@@ -1,8 +1,8 @@
 # CivicTrace implementation plan
 
 1. Foundation. Configure Expo, strict TypeScript, navigation, design tokens, authenticated sessions and the validated API transport. Verify static checks and bundles.
-2. Reporting and discovery. Capture and compress evidence, bind uploads to private storage, review AI output, check duplicates and make the citizen choose explicitly. Add proximity discovery, map and evidence timelines.
-3. Complaints and verification. Generate complaint previews and PDFs, record official references, track activity and compare new evidence with original photographs. Keep verification votes separate from AI assessment.
+2. Reporting and discovery. Capture and compress evidence, bind uploads to private storage, review draft suggestions, check duplicates and make the citizen choose explicitly. Add proximity discovery, map and evidence timelines.
+3. Complaints and verification. Generate complaint previews and PDFs, record official references, track activity and compare new evidence with original photographs. Keep verification votes separate from repair proposals.
 4. Community and release. Add notification registration, Hindi strings, escalation and profile improvements. Exercise live endpoints and native builds. Consider offline drafts and resumable upload only after release-critical tests pass.
 
 ## Compatibility risks

@@ -1,4 +1,4 @@
-import { Platform, Image, Linking, Share, View } from 'react-native';
+import { Image, Linking, Share, View } from 'react-native';
 import CivicMap from '../../src/features/CivicMap';
 import { priorityExplanation } from '../../src/features/priority';
 import { useState } from 'react';
@@ -51,16 +51,14 @@ export default function Detail() {
         {d.supporters} supporting citizens · Suggested authority: {d.department}
       </Text>
       <Text style={styles.body}>{priorityExplanation(d)}</Text>
-      {Platform.OS !== 'web' && (
-        <View style={{ height: 160, borderRadius: 8, overflow: 'hidden' }}>
-          <CivicMap
-            issues={[d]}
-            center={[d.location.longitude, d.location.latitude]}
-            onBounds={() => {}}
-            onSelect={() => {}}
-          />
-        </View>
-      )}
+      <View style={{ height: 160, borderRadius: 8, overflow: 'hidden' }}>
+        <CivicMap
+          issues={[d]}
+          center={[d.location.longitude, d.location.latitude]}
+          onBounds={() => {}}
+          onSelect={() => {}}
+        />
+      </View>
       <Action
         secondary
         label="View location on map"

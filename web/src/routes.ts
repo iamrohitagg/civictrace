@@ -2,8 +2,8 @@ import { z } from 'zod';
 import * as c from '@civictrace/contracts';
 import { database, HttpError, identity, owned } from './context';
 import {
-  analyzeIssue,
-  assessResolution,
+  prepareReport,
+  proposeResolution,
   findDuplicates,
   reserveAssessmentQuota,
 } from './assessments';
@@ -42,17 +42,16 @@ export async function route(req: Request, path: string[]) {
       await db`delete from civic.devices where token=${token} and citizen=${citizen}`;
     return { ok: true };
   }
+  const isDraft = key === 'issues/draft' || key === 'ai/analyze-issue';
   if (
-    key === 'ai/analyze-issue' ||
+    isDraft ||
     key === 'issues/find-duplicates' ||
     path[2] === 'verify-resolution'
   ) {
     await reserveAssessmentQuota(db, citizen);
   }
-  if (key === 'ai/analyze-issue')
-    return analyzeIssue(citizen, body, req.signal);
-  if (key === 'issues/find-duplicates')
-    return findDuplicates(db, body, req.signal);
+  if (isDraft) return prepareReport(citizen, body);
+  if (key === 'issues/find-duplicates') return findDuplicates(db, body);
   if (key === 'issues') {
     const input = c.report.parse(body);
     await owned(citizen, input.photos);
@@ -81,7 +80,7 @@ export async function route(req: Request, path: string[]) {
   const action = path.slice(2).join('/');
   await requireCase(db, id);
   if (action === 'verify-resolution')
-    return assessResolution(db, id, citizen, body, req.signal);
+    return proposeResolution(db, id, citizen, body);
   if (action === 'complaints' || action === 'escalate') {
     const { language } = c.language.parse(body);
     const data = await detail(db, id, citizen);
@@ -166,7 +165,7 @@ export async function route(req: Request, path: string[]) {
         input.decision === 'verify' &&
         (review.author === citizen ||
           issue.status !== 'Resolution reported' ||
-          review.assessment.outcome !== 'Appears resolved')
+          !c.reviewEligible(review.assessment.outcome))
       )
         throw new HttpError(
           409,

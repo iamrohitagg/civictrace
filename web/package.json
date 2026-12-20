@@ -9,7 +9,10 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "node --import tsx --test tests/*.test.ts",
-    "check": "npm run typecheck && npm run lint && npm test"
+    "check": "npm run typecheck && npm run lint && npm test",
+    "export:web": "npm run export:web --prefix ../mobile",
+    "predev": "npm run export:web",
+    "prebuild": "npm run export:web"
   },
   "dependencies": {
     "@civictrace/contracts": "file:../shared",

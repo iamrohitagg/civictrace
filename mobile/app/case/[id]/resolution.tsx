@@ -1,3 +1,4 @@
+import { reviewEligible } from '@civictrace/contracts';
 import { useState } from 'react';
 import { Image, View } from 'react-native';
 import { Text } from '../../../src/features/locale';
@@ -124,17 +125,24 @@ export default function Resolution() {
           )}
           {issue.review && !photos.length && (
             <Animated.View entering={FadeIn.duration(240)} style={{ gap: 8 }}>
-              <Text style={styles.section}>{issue.review.outcome}</Text>
-              <Text style={styles.label}>
-                {Math.round(issue.review.confidence * 100)}% AI confidence
+              <Text style={styles.section}>
+                {issue.status === 'Resolution reported'
+                  ? issue.review.outcome
+                  : issue.status}
               </Text>
+              {issue.review.confidence !== undefined && (
+                <Text style={styles.label}>
+                  Historical AI estimate ·{' '}
+                  {Math.round(issue.review.confidence * 100)}%
+                </Text>
+              )}
               <Text style={styles.body}>{issue.review.changes}</Text>
               <Text style={styles.body}>
                 Evidence limitations · {issue.review.limitations}
               </Text>
               {issue.status === 'Resolution reported' &&
                 issue.canVote &&
-                issue.review.outcome === 'Appears resolved' && (
+                reviewEligible(issue.review.outcome) && (
                   <Action
                     label="I confirm the site is resolved"
                     disabled={task.busy}
@@ -167,7 +175,7 @@ export default function Resolution() {
           </Text>
           <Photos value={photos} onChange={setPhotos} disabled={task.busy} />
           <Action
-            label="Compare updated evidence"
+            label="Submit repair for review"
             disabled={task.busy || !photos.length}
             onPress={() =>
               task.run(async () => {

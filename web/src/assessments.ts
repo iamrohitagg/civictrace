@@ -1,13 +1,7 @@
 import { z } from 'zod';
 import * as c from '@civictrace/contracts';
-import {
-  HttpError,
-  owned,
-  signedUrls,
-  type Db,
-  type database,
-} from './context';
-import { assess } from './ai';
+import { HttpError, owned, type Db, type database } from './context';
+
 import { attach, record, requireCase, summaries } from './cases';
 import { distanceSql } from './discovery';
 
@@ -27,71 +21,62 @@ export async function reserveAssessmentQuota(db: Db, citizen: string) {
     );
 }
 
-// Preserve the input order, including the original photograph in comparisons.
-async function assessmentImages(paths: string[]) {
-  const urls = await signedUrls(paths);
-  return paths.map((path) => urls.get(path)!);
-}
-
-export async function analyzeIssue(
-  citizen: string,
-  body: unknown,
-  signal: AbortSignal,
-) {
-  const input = c.capture.parse(body);
+export async function prepareReport(citizen: string, body: unknown) {
+  const input = c.capture
+    .extend({ category: z.enum(c.categories).optional() })
+    .parse(body);
   await owned(citizen, input.photos);
-  const paths = input.photos.map((photo) => photo.path);
-  return assess(
-    `Return title, category (one of ${c.categories.join(', ')}), description, severity (Low, Moderate or High), impact, department and numerical confidence from 0 to 1. State uncertainty. Citizen notes: ${input.description}`,
-    await assessmentImages(paths),
-    c.assessment,
-    signal,
-  );
+  const category = input.category ?? suggestCategory(input.description);
+  return c.assessment.parse({
+    category,
+    title: [category, input.location.address]
+      .filter(Boolean)
+      .join(' · ')
+      .slice(0, 160),
+    description: input.description || category + ' reported at this location.',
+    severity: 'Moderate',
+    ...c.reportDefaults[category],
+  });
 }
 
-export async function findDuplicates(
-  db: Db,
-  body: unknown,
-  signal: AbortSignal,
-) {
+const patterns: [c.Assessment['category'], RegExp][] = [
+  ['Pothole', /pothole|गड्ढ/i],
+  ['Damaged footpath', /footpath|pavement|sidewalk|फुटपाथ/i],
+  ['Broken streetlight', /street[ -]?light|lamp post|स्ट्रीट लाइट/i],
+  ['Water leakage', /leak|burst pipe|रिसाव/i],
+  ['Drainage problem', /drain|sewer|waterlog|नाली|जलभराव/i],
+  ['Illegal dumping', /dumping|अवैध डंपिंग/i],
+  ['Garbage accumulation', /garbage|rubbish|waste|कचरा/i],
+  ['Damaged road', /road|सड़क/i],
+];
+
+function suggestCategory(notes: string) {
+  return patterns.find(([, pattern]) => pattern.test(notes))?.[0] ?? 'Other';
+}
+
+export async function findDuplicates(db: Db, body: unknown) {
   const input = c.capture.extend({ assessment: c.assessment }).parse(body);
-  const candidates = await db`
-      select * from (
-        select id, assessment, status,
-          ${distanceSql(db, input.location.latitude, input.location.longitude)} distance
-        from civic.issues
-        where status <> 'Community verified'
-      ) s
-      where distance <= 750
-      order by (assessment->>'category' = ${input.assessment.category}) desc, distance
-      limit 10
-    `;
-  if (!candidates.length) return [];
-  const ranked = await assess(
-    `Identify likely reports of the same physical defect using distance, category and semantic similarity. Return {"matches":[{"id":"candidate UUID","reason":"specific explanation"}]} in descending relevance, or an empty array. Report: ${JSON.stringify(input.assessment)}. Candidates: ${JSON.stringify(candidates)}`,
-    [],
-    z.object({
-      matches: z.array(z.object({ id: z.uuid(), reason: z.string() })).max(10),
-    }),
-    signal,
-  );
-  // The model may only rank actual nearby candidates, once per case.
-  const selected = ranked.matches
-    .filter(
-      (m, i, all) =>
-        candidates.some((r) => r.id === m.id) &&
-        all.findIndex((a) => a.id === m.id) === i,
-    )
-    .slice(0, 5);
+  const selected = await db<{ id: string; distance: number }[]>`
+    select id, distance from (
+      select id, ${distanceSql(db, input.location.latitude, input.location.longitude)} distance
+      from civic.issues
+      where status <> 'Community verified'
+        and assessment->>'category' = ${input.assessment.category}
+    ) nearby
+    where distance <= 750
+    order by distance, id
+    limit 5
+  `;
   const issues = await summaries(
     db,
     selected.map((m) => m.id),
   );
   return Promise.all(
-    issues.map(async (issue, i) => ({
+    issues.map(async (issue) => ({
       issue,
-      distance: Math.round(candidates.find((r) => r.id === issue.id)!.distance),
-      reason: selected[i].reason,
+      distance: Math.round(selected.find((r) => r.id === issue.id)!.distance),
+      reason:
+        'Same category nearby. Compare the location and photographs before attaching evidence.',
       history: (
         await db`select label,created from civic.events where issue=${issue.id} order by created desc limit 4`
       ).map((r) => r.created.toISOString().slice(0, 10) + ' · ' + r.label),
@@ -99,25 +84,22 @@ export async function findDuplicates(
   );
 }
 
-export async function assessResolution(
+export async function proposeResolution(
   db: ReturnType<typeof database>,
   id: string,
   citizen: string,
   body: unknown,
-  signal: AbortSignal,
 ) {
   const input = z.object({ photos: c.photos }).parse(body);
   await owned(citizen, input.photos);
   const [original] =
     await db`select path from civic.evidence where issue=${id} and kind='Original' order by created,id limit 1`;
   if (!original) throw new HttpError(409, 'Original evidence is unavailable.');
-  const paths = [original.path, ...input.photos.map((photo) => photo.path)];
-  const review = await assess(
-    `First photograph is the original, others are new. Compare the same site. Return changes, outcome (one of ${c.outcomes.join(', ')}), confidence 0 to 1, limitations. Use Insufficient evidence if views do not match.`,
-    await assessmentImages(paths),
-    c.verification,
-    signal,
-  );
+  const review = c.verification.parse({
+    outcome: 'Awaiting citizen review',
+    changes: 'A citizen submitted updated photographs for comparison.',
+    limitations: 'Compare the site and repair with the original before voting.',
+  });
   // A row lock serializes retries and case status changes for this issue.
   return db.begin(async (tx) => {
     await requireCase(tx, id, true);
@@ -130,7 +112,7 @@ export async function assessResolution(
       tx,
       id,
       citizen,
-      'Updated evidence assessed',
+      'Repair proposed for community review',
       'Resolution reported',
     );
     return { id };

@@ -69,7 +69,7 @@ export default function Explore() {
           disabled={task.busy}
           onPress={() =>
             task.run(async () => {
-              if (map && text) {
+              if (map && text && Platform.OS !== 'web') {
                 if (
                   !(await Location.requestForegroundPermissionsAsync()).granted
                 )
@@ -85,15 +85,13 @@ export default function Explore() {
           }
         />
       </View>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Action secondary label="Filters" onPress={() => setPanel(true)} />
-        {Platform.OS !== 'web' && (
-          <Action
-            secondary
-            label={map ? 'List view' : 'Map view'}
-            onPress={() => setMap(!map)}
-          />
-        )}
+        <Action
+          secondary
+          label={map ? 'List view' : 'Map view'}
+          onPress={() => setMap(!map)}
+        />
         {map && (
           <Action
             secondary

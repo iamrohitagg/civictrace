@@ -62,25 +62,46 @@ export default function Home() {
           <View
             style={{
               backgroundColor: color.navy,
-              borderRadius: 10,
+              borderRadius: 18,
               padding: 18,
-              gap: 8,
+              flexDirection: 'row',
+              gap: 12,
+              flexWrap: 'wrap',
             }}
           >
-            <Text
-              style={{
-                color: 'white',
-                fontSize: 24,
-                fontFamily: 'InterSemibold',
-              }}
-            >
-              {q.data.open} {t('unresolved', 'लंबित')}
-            </Text>
-            <Text style={{ color: 'white' }}>
-              {q.data.verified} {t('community verified', 'समुदाय द्वारा सत्यापित')}{' '}
-              · {q.data.active}{' '}
-              {t('of your complaints active', 'आपकी सक्रिय शिकायतें')}
-            </Text>
+            {[
+              { value: q.data.open, label: t('Unresolved', 'लंबित') },
+              {
+                value: q.data.verified,
+                label: t('Community verified', 'समुदाय द्वारा सत्यापित'),
+              },
+              {
+                value: q.data.active,
+                label: t('My active complaints', 'मेरी सक्रिय शिकायतें'),
+              },
+            ].map(({ value, label }) => (
+              <View key={label} style={{ flex: 1, minWidth: 75, gap: 6 }}>
+                <Text
+                  style={{
+                    color: color.white,
+                    fontFamily: 'InterBold',
+                    fontSize: 28,
+                  }}
+                >
+                  {value}
+                </Text>
+                <Text
+                  style={{
+                    color: color.tint,
+                    fontFamily: 'InterRegular',
+                    fontSize: 13,
+                    lineHeight: 19,
+                  }}
+                >
+                  {label}
+                </Text>
+              </View>
+            ))}
           </View>
           {q.data.active > 0 && (
             <Action

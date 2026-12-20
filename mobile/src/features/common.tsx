@@ -57,8 +57,12 @@ export const IssueRow = memo(function IssueRow({ issue }: { issue: Issue }) {
       style={{
         flexDirection: 'row',
         gap: 14,
-        paddingVertical: 14,
-        borderBottomWidth: 1,
+        padding: 14,
+        alignItems: 'center',
+        marginTop: 12,
+        borderRadius: 16,
+        backgroundColor: color.white,
+        borderWidth: 1,
         borderColor: color.line,
       }}
     >
@@ -66,12 +70,14 @@ export const IssueRow = memo(function IssueRow({ issue }: { issue: Issue }) {
         <Image
           source={{ uri: issue.coverUrl }}
           resizeMethod="resize"
-          style={{ width: 78, height: 78, borderRadius: 8 }}
+          style={{ width: 88, height: 96, borderRadius: 11 }}
         />
       )}
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={styles.label}>{issue.status}</Text>
-        <Text style={styles.section}>{issue.title}</Text>
+        <Text style={styles.section} numberOfLines={2}>
+          {issue.title}
+        </Text>
         <Text style={styles.body} numberOfLines={2}>
           {issue.address || issue.category}
         </Text>
@@ -105,7 +111,9 @@ export function Choices<T extends string>({
             minHeight: 48,
             justifyContent: 'center',
             paddingHorizontal: 10,
-            borderRadius: 8,
+            borderRadius: 16,
+            borderWidth: 1,
+            borderColor: selected === v ? color.navy : color.line,
             backgroundColor: selected === v ? color.navy : color.white,
           }}
         >

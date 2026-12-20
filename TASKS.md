@@ -7,5 +7,5 @@
 - [x] English/Hindi complaints, PDF export, acknowledgements, references and escalation drafts
 - [x] Profile, activity, push registration, notification worker and offline report drafts
 - [x] Automated checks for request validation, authentication, session storage, SQL constraints and two-citizen case lifecycle
-- [ ] Release validation against configured Supabase, OpenAI, push services and physical Android/iOS devices
+- [ ] Release validation against configured Supabase, push services and physical Android/iOS devices
 - [ ] Review remaining mobile dependency advisories and sign distribution builds

@@ -3,10 +3,21 @@ import { supabase } from '../auth/supabase';
 import { createApi } from './client';
 export type { Issue } from '@civictrace/contracts';
 
-export const request = createApi(process.env.EXPO_PUBLIC_API_URL, async () => {
-  const result = await supabase?.auth.getSession();
-  return result?.data.session?.access_token;
-});
+// Metro runs on port 3000 in development. The deployed website shares its API origin.
+const browserApi =
+  typeof window !== 'undefined' && window.location?.origin
+    ? __DEV__
+      ? 'http://localhost:3001'
+      : window.location.origin
+    : undefined;
+
+export const request = createApi(
+  process.env.EXPO_PUBLIC_API_URL || browserApi,
+  async () => {
+    const result = await supabase?.auth.getSession();
+    return result?.data.session?.access_token;
+  },
+);
 export function listIssues(
   cursor: string | null,
   signal?: AbortSignal,

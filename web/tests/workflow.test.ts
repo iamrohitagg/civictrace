@@ -23,7 +23,7 @@ test('two citizens report, contribute, record a reference, verify and dispute a 
     'postgres://postgres@' + server.getServerConn() + '/postgres';
   process.env.SUPABASE_URL = 'https://project.example.test';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'fixture-key';
-  process.env.OPENAI_API_KEY = 'fixture-key';
+
   const users = [crypto.randomUUID(), crypto.randomUUID()];
   for (const id of users)
     await pg.query('insert into auth.users values($1)', [id]);
@@ -75,22 +75,6 @@ test('two citizens report, contribute, record a reference, verify and dispute a 
       return Response.json({
         data: JSON.parse(String(options?.body)).map(() => ({ status: 'ok' })),
       });
-    if (path.includes('chat/completions')) {
-      const prompt = String(options?.body);
-      const value = prompt.includes('descending relevance')
-        ? { matches: [{ id: caseId, reason: 'Same site and defect.' }] }
-        : prompt.includes('First photograph')
-          ? {
-              changes: 'Slab replaced',
-              outcome: 'Appears resolved',
-              confidence: 0.9,
-              limitations: 'Only one angle.',
-            }
-          : assessment;
-      return Response.json({
-        choices: [{ message: { content: JSON.stringify(value) } }],
-      });
-    }
     throw Error('Unexpected fixture transport ' + path);
   };
   const call = (path: string, user = 0, body?: unknown, search = '') =>
@@ -110,7 +94,15 @@ test('two citizens report, contribute, record a reference, verify and dispute a 
       assessment,
       requestId: crypto.randomUUID(),
     };
-    c.assessment.parse(await call('ai/analyze-issue', 0, input));
+    const draft = c.assessment.parse(
+      await call('issues/draft', 0, { ...input, description: 'फुटपाथ टूटा है' }),
+    );
+    assert.equal(draft.category, 'Damaged footpath');
+    assert.equal(draft.confidence, undefined);
+    assert.equal(
+      c.assessment.parse(await call('ai/analyze-issue', 0, input)).category,
+      'Other',
+    );
     caseId = c.resultId.parse(await call('issues', 0, input)).id;
     assert.equal(c.resultId.parse(await call('issues', 0, input)).id, caseId);
     const base = 'issues/' + caseId;
@@ -168,6 +160,8 @@ test('two citizens report, contribute, record a reference, verify and dispute a 
     assert.ok((await delivery.json()).sent > 0);
     await call(base + '/verify-resolution', 0, { photos: [photo(0)] });
     const d = c.detail.parse(await call(base, 1));
+    assert.equal(d.review?.outcome, 'Awaiting citizen review');
+    assert.equal(d.review?.confidence, undefined);
     assert.equal(d.supporters, 2);
     assert.equal(d.evidence.filter((e) => e.kind === 'Supporting').length, 2);
     assert.equal(d.complaints[0].reference, 'REF-1');

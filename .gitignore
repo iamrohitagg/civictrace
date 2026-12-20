@@ -9,3 +9,5 @@ coverage/
 /mobile/android/
 /mobile/ios/
 *.tsbuildinfo
+
+/web/public/expo-site/

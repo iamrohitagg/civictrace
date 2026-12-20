@@ -9,6 +9,7 @@ export const categories = [
   'Drainage problem',
   'Damaged footpath',
   'Illegal dumping',
+  'Other',
 ] as const;
 export const statuses = [
   'Reported',
@@ -22,6 +23,7 @@ export const statuses = [
 ] as const;
 export const severities = ['Low', 'Moderate', 'High'] as const;
 export const outcomes = [
+  'Awaiting citizen review',
   'Appears resolved',
   'Partially resolved',
   'Unresolved',
@@ -50,13 +52,13 @@ export const assessment = z.object({
   severity: z.enum(severities),
   impact: z.string().min(1).max(1000),
   department: z.string().min(1).max(200),
-  confidence: z.number().min(0).max(1),
+  confidence: z.number().min(0).max(1).optional(),
 });
 export const report = capture.extend({ assessment, requestId: z.uuid() });
 export const verification = z.object({
   changes: z.string(),
   outcome: z.enum(outcomes),
-  confidence: z.number().min(0).max(1),
+  confidence: z.number().min(0).max(1).optional(),
   limitations: z.string(),
 });
 export const summary = assessment.extend({
@@ -142,3 +144,52 @@ export type Capture = z.infer<typeof capture>;
 export type Assessment = z.infer<typeof assessment>;
 export type Issue = z.infer<typeof summary>;
 export type Detail = z.infer<typeof detail>;
+
+// Preserve eligibility for earlier records that already have a visual assessment.
+export function reviewEligible(outcome: string) {
+  return (
+    outcome === 'Awaiting citizen review' || outcome === 'Appears resolved'
+  );
+}
+
+export const reportDefaults: Record<
+  Assessment['category'],
+  Pick<Assessment, 'department' | 'impact'>
+> = {
+  Pothole: {
+    department: 'Road maintenance',
+    impact: 'Possible hazard for vehicles and cyclists.',
+  },
+  'Damaged road': {
+    department: 'Road maintenance',
+    impact: 'Possible disruption to road users.',
+  },
+  'Damaged footpath': {
+    department: 'Municipal public works',
+    impact: 'Possible obstruction or trip hazard for pedestrians.',
+  },
+  'Broken streetlight': {
+    department: 'Street lighting',
+    impact: 'Reduced visibility after dark.',
+  },
+  'Garbage accumulation': {
+    department: 'Municipal sanitation',
+    impact: 'Possible sanitation concerns for nearby residents.',
+  },
+  'Illegal dumping': {
+    department: 'Municipal sanitation',
+    impact: 'Waste may obstruct public space.',
+  },
+  'Water leakage': {
+    department: 'Water supply',
+    impact: 'Possible water loss and slippery surfaces.',
+  },
+  'Drainage problem': {
+    department: 'Drainage and sewerage',
+    impact: 'Possible flooding or standing water.',
+  },
+  Other: {
+    department: 'Municipal help desk',
+    impact: 'Local impact requires inspection.',
+  },
+};

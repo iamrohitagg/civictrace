@@ -5,6 +5,8 @@
     "check": "npm run check --prefix mobile && npm run check --prefix web",
     "build": "npm run build --prefix web && npm run build --prefix mobile",
     "dev:mobile": "npm run start --prefix mobile -- --web --port 3000",
-    "dev:backend": "npm run dev --prefix web"
+    "dev:backend": "npm run dev --prefix web",
+    "dev:web": "npm run dev:mobile",
+    "build:web": "npm run build --prefix web"
   }
 }
