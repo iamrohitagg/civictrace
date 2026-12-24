@@ -1,6 +1,20 @@
 # CivicTrace · Codex evidence pack
 
-**Working record, 24 December 2026.** The [challenge brief](https://www.geeksforgeeks.org/build-with-codex-access-code) asks for eight stages and evidence of model choices. The stage names below describe this project. Confirm the workshop's exact labels before submission. This retrospective links work that can be inspected. It does not establish the original model settings, participation date or authorship.
+**Working record, 24 December 2026.** The [challenge brief](https://www.geeksforgeeks.org/build-with-codex-access-code) asks for eight stages and evidence of model choices. The stage names below describe this project. Confirm the workshop's exact labels before submission. This retrospective links work that can be inspected. The chat metadata below records project-level usage. Participation date and solo authorship still require confirmation.
+
+## Model and effort evidence
+
+The Codex desktop project history returned these five thread settings on 24 December 2026. Dates are thread creation dates in UTC. These are the recorded model identifiers and reasoning-effort labels. They are not per-turn logs. A thread can span more than one day and the settings can change.
+
+| Date | Task recorded in Codex | Model | Effort |
+|---|---|---|---|
+| Dec 1 | Build CivicTrace mobile app | `gpt-6.2-astra` | Medium |
+| Dec 2 | Complete backend and mobile code | `gpt-6.2-sol` | Low |
+| Dec 2 | Review CivicTrace judging criteria | `gpt-6.3-astra` | Low |
+| Dec 21 | Deploy backend to Cloudflare | `gpt-6.3-astra` | Low |
+| Dec 24 | Deploy mobile backend to Cloudflare | `gpt-6.3-astra` | Low |
+
+**Retrospective assessment.** Initial architecture involved coupled decisions about navigation, authentication and shared contracts. Medium effort is a reasonable fit for that scope. For narrower deployment tasks, a dry run and an observable endpoint gave quick feedback. Low effort alone was insufficient assurance for the live database. Health and authentication checks passed even while the dashboard was broken. The read-only query and post-migration checks below provided stronger evidence. The history does not establish that these trade-offs motivated the original choices.
 
 ## Problem and design decision
 
@@ -19,7 +33,7 @@ The design keeps those events separate. The proposer cannot vote on their own re
 | Test | Exercised report creation, duplicate detection, complaint references, voting and disputes using isolated PostgreSQL. | [Workflow test](../web/tests/workflow.test.ts), [threshold test](../mobile/tests/repair.test.ts) |
 | Debug and review | Identified a missing database view, applied the existing migration and separated location acquisition errors from report loading failures. | [Migration](../web/supabase/migrations/002_integrity.sql), [error tests](../mobile/tests/nearby.test.ts) |
 | Deploy | Used separate Cloudflare Workers for the Expo website and API. Verified the sign-in form and unauthenticated API response. | [Website](https://civictrace.rohitaggarwal376.workers.dev/), [health](https://civictrace-api.rohitaggarwal376.workers.dev/health), [configuration](../web/wrangler.site.jsonc) |
-| Automate | Configured five-minute reminder processing and a read-only GitHub Actions workflow for validation on pushes and pull requests. | [Schedule](../web/wrangler.jsonc), [CI](../.github/workflows/check.yml). A hosted CI run still needs evidence. |
+| Automate | Configured five-minute reminder processing and a read-only GitHub Actions workflow for validation on pushes and pull requests. | [Schedule](../web/wrangler.jsonc), [CI](../.github/workflows/check.yml). [Hosted check on d3aa166](https://github.com/iamrohitagg/civictrace/actions/runs/51523241034) passed. |
 
 ## One debugging session
 
@@ -40,9 +54,15 @@ The website displayed a generic request error after the user selected Use my loc
 - **Dependency review.** Production dependency audits found zero backend findings and 13 mobile findings (7 moderate, 6 high). The compatible fix did not resolve them. Major dependency changes need compatibility and device checks before release.
 - **Field validation.** Use the [resident trial protocol](PILOT.md) to test whether participants understand a split vote and distinguish verification from official closure.
 
+## Published build
+
+- [Backend, mobile and environment changes](https://github.com/iamrohitagg/civictrace/commit/f12bab6), [interactive walkthrough](https://github.com/iamrohitagg/civictrace/commit/1fa791e) and [automation](https://github.com/iamrohitagg/civictrace/commit/d3aa166) were published as feature groups on December 24. These commits group existing work and do not recreate earlier development history.
+- Cloudflare website version `4b99cfd0-f8ff-4d1c-b04d-5a76b8e27717` served the landing page at 1280 and 375 CSS pixels. The comparison measured 647 × 431 and 335 × 223 respectively. A public practice vote sequence of verify, dispute, dispute produced Disputed. Real reporting opened the sign-in form.
+- Android and iOS JavaScript exports succeeded. No physical device results are claimed.
+
 ## Evidence still needed before submission
 
-- Attach redacted Codex session records for each stage. Record the actual date, task, selected model, reasoning effort, why that setting was chosen, what output was rejected or revised and how the result was checked. Mark unavailable settings unknown. The repository does not record these settings.
-- Include the workshop date and solo eligibility, the final public commit, a successful CI run and the deployed revision. The initial repository history reviewed here contained a7ba0a8 and 041e2b7. Review the subsequent commits and corresponding CI evidence before submitting.
+- If the submission form requires original transcripts, provide redacted excerpts and any recorded rationale for the model choices. Mark unknown per-turn settings as unknown.
+- Confirm the workshop date and solo eligibility. The initial repository history reviewed here contained a7ba0a8 and 041e2b7. Review the subsequent commits and corresponding CI evidence before submitting.
 - Include a consenting resident's account of the problem and an observed trial if available. Do not present the practice exercise as real-world adoption.
 - Remove credentials, personal information, precise locations and private photographs from screenshots or transcripts.
