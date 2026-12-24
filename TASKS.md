@@ -8,4 +8,5 @@
 - [x] Profile, activity, push registration, notification worker and offline report drafts
 - [x] Automated checks for request validation, authentication, session storage, SQL constraints and two-citizen case lifecycle
 - [ ] Release validation against configured Supabase, push services and physical Android/iOS devices
-- [ ] Review remaining mobile dependency advisories and sign distribution builds
+- [x] Resolve production npm audit findings and verify clean installs and simulator startup
+- [ ] Sign distribution builds and validate on physical devices

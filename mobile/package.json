@@ -13,7 +13,8 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "check": "npm run typecheck && npm run lint && npm test",
     "export:web": "expo export --platform web --output-dir ../web/public/expo-site",
-    "postinstall": "node scripts/router-compat.cjs"
+    "postinstall": "node scripts/router-compat.cjs",
+    "start:simulator": "EXPO_PACKAGER_PROXY_URL=http://localhost:8081 expo start --dev-client --localhost --port 8081"
   },
   "dependencies": {
     "@civictrace/contracts": "file:../shared",

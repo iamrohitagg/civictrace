@@ -16,6 +16,18 @@ The Codex desktop project history returned these five thread settings on 24 Dece
 
 **Retrospective assessment.** Initial architecture involved coupled decisions about navigation, authentication and shared contracts. Medium effort is a reasonable fit for that scope. For narrower deployment tasks, a dry run and an observable endpoint gave quick feedback. Low effort alone was insufficient assurance for the live database. Health and authentication checks passed even while the dashboard was broken. The read-only query and post-migration checks below provided stronger evidence. The history does not establish that these trade-offs motivated the original choices.
 
+## From a Codex suggestion to a verified change
+
+The request to resolve outstanding mobile advisories exposed the limits of a single automated check. The Dec 24 thread records Low effort. There is no evidence of a switch to a different model during this task. We used package audits for triage, a clean installation to test reproducibility, and native builds for platform behaviour. The choice to add each check came from an observed failure.
+
+| Initial signal | Counterexample | Decision and evidence |
+|---|---|---|
+| A zero-finding npm audit | URL parsing threw a TypeError | Reject that installation as a release candidate. Add an interop fix and [round-trip test](../mobile/tests/navigation.test.ts). |
+| Successful iOS compilation | The process crashed before JavaScript started | Read the crash frame, check Apple's guidance, regenerate the scene delegate and observe JavaScript evaluation. |
+| Successful HTTP health check | Nearby reports had previously failed on a missing view | Run migration-backed queries with nearby and distant coordinates and check activity as well as counts. |
+
+[Reproduction steps and scope](RELEASE-CHECKS.md) · [Hosted checks](https://github.com/iamrohitagg/civictrace/actions/runs/51524603853)
+
 ## Problem and design decision
 
 What happens when someone marks a broken footpath repaired, but the curb is still unsafe? A resident needs the original evidence, a way to contest the repair and a record of what neighbours actually agreed on. A complaint reference proves someone recorded a reference. It cannot establish that the pavement is safe.
@@ -44,14 +56,14 @@ The website displayed a generic request error after the user selected Use my loc
 1. Open the updated build and choose **Try a repair review without signing in**. Select Verify, Dispute, Dispute. The split stays open, then the second matching dispute changes the outcome.
 2. Start over and verify twice. Community verification appears without implying official closure. The exercise saves nothing. It simulates different neighbours and does not test identity enforcement.
 3. Run `npm run check` after the installs in the README. Inspect the workflow test for rejection of self-votes and repeated votes. External identity, storage and push providers are simulated.
-4. Run `npm run cf:check --prefix web` and `npm run export:web --prefix mobile`. The local review passed 8 mobile and 4 backend tests, type checks, lint, bundling and web export. Expo warned about Leaflet CSS image URLs. Verify map icons on target browsers.
+4. Run `npm run cf:check --prefix web` and `npm run export:web --prefix mobile`. The expanded local review passed 10 mobile and 4 backend tests, type checks, lint, bundling and web export. Expo warned about Leaflet CSS image URLs. Verify map icons on target browsers.
 
 ## Review and iteration record
 
 - **Design review.** The first public build opened with a login form. The new landing page shows a fictional footpath comparison, a four-step case timeline and an account-free practice review. The generated images are labelled on screen. They are bundled as teaching material and never added to the case database.
 - **Browser review.** Codex tried a split vote, disputed the repair, reset the exercise and verified it with two matching votes. A viewport check exposed an image rendered at its intrinsic height of 1024 pixels on a 375-pixel-wide screen. The revised layout sizes the container by aspect ratio.
 - **Automation.** The workflow uses isolated SQL fixtures and no live project credentials. [Review CI runs](https://github.com/iamrohitagg/civictrace/actions). The [illustrated video](civictrace-walkthrough.mp4) explains the decision rule. It is not a recording of residents using the app.
-- **Dependency review.** Production dependency audits found zero backend findings and 13 mobile findings (7 moderate, 6 high). The compatible fix did not resolve them. Major dependency changes need compatibility and device checks before release.
+- **Dependency review.** Production dependency audits found zero backend findings and 13 mobile findings (7 moderate, 6 high). A targeted update reduced both production audit counts to zero. See the [compatibility work](RELEASE-CHECKS.md).
 - **Field validation.** Use the [resident trial protocol](PILOT.md) to test whether participants understand a split vote and distinguish verification from official closure.
 
 ## Published build

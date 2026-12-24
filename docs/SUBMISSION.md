@@ -1,6 +1,6 @@
 # CivicTrace · From a complaint to a verified repair
 
-[Try the website](https://civictrace.rohitaggarwal376.workers.dev/) · [Public source](https://github.com/iamrohitagg/civictrace) · [Codex evidence pack](CODEX-EVIDENCE.md) · [30-second illustrated video](civictrace-walkthrough.mp4) · [Passing checks](https://github.com/iamrohitagg/civictrace/actions/runs/51523241034)
+[Try the website](https://civictrace.rohitaggarwal376.workers.dev/) · [Public source](https://github.com/iamrohitagg/civictrace) · [Codex evidence pack](CODEX-EVIDENCE.md) · [30-second illustrated video](civictrace-walkthrough.mp4) · [Passing checks](https://github.com/iamrohitagg/civictrace/actions/runs/51524603853)
 
 ## Project summary
 
@@ -13,6 +13,8 @@ Choose **Try a repair review** on the website. Compare the two illustrations. Ve
 ## How Codex contributed
 
 Codex helped implement the shared web and mobile interface, validate the API contracts, exercise the three-citizen workflow with an isolated database, and deploy the project. When a location request failed, testing with and without coordinates isolated a missing database view. Applying the migration and checking both queries resolved the backend failure. We added separate messages for location and service errors and automated the build checks on GitHub.
+
+[Release verification and known limitations](RELEASE-CHECKS.md)
 
 ## Scope
 

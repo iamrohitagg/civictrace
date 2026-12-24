@@ -20,7 +20,7 @@ After installing the dependencies below, run `npm run dev:web`. Choose **Try a r
 
 ## Local development
 
-Use Node 22 LTS and npm and a Supabase project. From the repository root run:
+Use Node 24 LTS and npm and a Supabase project. From the repository root run:
 
 ```sh
 npm ci --prefix shared
@@ -56,6 +56,6 @@ For local development, run `npm run dev:backend` and `npm run dev:mobile` in sep
 
 Live workflows require the configured services. Local rules suggest a category from English or Hindi notes. Review the default severity, potential impact and department. Photographs are compared by citizens. Citizen-entered descriptions and case records retain their original language. Hindi interface coverage includes navigation, reporting actions, status labels and complaint templates. Some feedback and technical messages are in English.
 
-Offline saving and restoring is available for native report drafts. Users initiate upload retries. Map discovery loads up to 40 cases per page. Manual complaint submission and independent verification are intentional parts of the workflow. Push delivery, camera behaviour, share sheets, and Google login require testing on configured devices before release. The mobile dependency tree has outstanding npm audit advisories.
+Offline saving and restoring is available for native report drafts. Users initiate upload retries. Map discovery loads up to 40 cases per page. Manual complaint submission and independent verification are intentional parts of the workflow. Push delivery, camera behaviour, share sheets, and Google login require testing on configured devices before release. See the [release checks and remaining limits](docs/RELEASE-CHECKS.md) for dependency and simulator evidence.
 
 [API contract](docs/API.md) · [Architecture](docs/ARCHITECTURE.md) · [Implementation plan](PLAN.md) · [Task status](TASKS.md)
