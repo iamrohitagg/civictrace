@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "test": "node --import tsx --test tests/*.test.ts",
     "check": "npm run typecheck && npm run lint && npm test",
-    "export:web": "expo export --platform web --output-dir ../web/public/expo-site"
+    "export:web": "expo export --platform web --output-dir ../web/public/expo-site",
+    "postinstall": "node scripts/router-compat.cjs"
   },
   "dependencies": {
     "@civictrace/contracts": "file:../shared",
@@ -67,5 +68,16 @@
     "eslint-config-expo": "~55.0.1",
     "tsx": "^4.23.15",
     "typescript": "~5.9.2"
+  },
+  "overrides": {
+    "semver@7": "7.8.6",
+    "glob@13": "14.0.9",
+    "minimatch@10": "11.0.22",
+    "@expo/cli": {
+      "zod": "$zod"
+    },
+    "query-string@7": {
+      "decode-uri-component": "0.5.1"
+    }
   }
 }

@@ -120,6 +120,14 @@ test('three citizens report, contribute, record a reference, verify and dispute 
     caseId = c.resultId.parse(await call('issues', 0, input)).id;
     assert.equal(c.resultId.parse(await call('issues', 0, input)).id, caseId);
     const base = 'issues/' + caseId;
+    // The location filter must change both counts and rendered case lists.
+    const distant = c.stats.parse(
+      await call('home', 0, undefined, '?lat=28.7&lon=77.2'),
+    );
+    assert.equal(distant.open, 0);
+    assert.deepEqual(distant.recent, []);
+    assert.deepEqual(distant.activity, []);
+    assert.equal(c.stats.parse(await call('home')).recent[0].id, caseId);
     const originalPhoto = c.detail.parse(await call(base)).evidence[0];
     assert.equal(originalPhoto.source, 'gallery');
     assert.equal(originalPhoto.capturedAt, input.photos[0].capturedAt);
@@ -207,6 +215,20 @@ test('three citizens report, contribute, record a reference, verify and dispute 
     const pending = c.detail.parse(await call(base));
     assert.equal(pending.status, 'Resolution reported');
     assert.equal(pending.votes.verify, 1);
+    await call(base + '/resolution-vote', 2, { ...body, decision: 'dispute' });
+    const split = c.detail.parse(await call(base, 2));
+    assert.equal(split.status, 'Resolution reported');
+    assert.equal(split.votes.mine, 'dispute');
+    assert.equal(split.votes.dispute, 1);
+    assert.equal(split.votes.verify, 1);
+    // Changing one vote replaces it. Stale proposals must never accept votes.
+    await assert.rejects(
+      call(base + '/resolution-vote', 2, {
+        ...body,
+        reviewId: crypto.randomUUID(),
+      }),
+      /Refresh the latest assessment/,
+    );
     await assert.rejects(
       call(base + '/resolution-vote', 0, { ...body, decision: 'dispute' }),
       /independent/,
