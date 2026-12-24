@@ -1,9 +1,12 @@
+import { Welcome } from '../src/features/Welcome';
+import { RepairPreview } from '../src/features/RepairPreview';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Image,
+  Platform,
   ScrollView,
   Pressable,
   useWindowDimensions,
@@ -63,6 +66,15 @@ export default function SignIn() {
   const wide = useWindowDimensions().width >= 860;
   const [visible, setVisible] = useState(false);
   const signup = mode === 'signup';
+  const [landing, setLanding] = useState(Platform.OS === 'web');
+  if (landing)
+    return (
+      <SafeAreaView style={styles.safe}>
+        <ScrollView>
+          <Welcome signIn={() => setLanding(false)} />
+        </ScrollView>
+      </SafeAreaView>
+    );
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -93,6 +105,16 @@ export default function SignIn() {
                   ? 'Join your neighbours to report and track local issues.'
                   : 'Sign in to report local issues and track repairs.'}
               </Text>
+              {!signup &&
+                (Platform.OS === 'web' ? (
+                  <Action
+                    secondary
+                    label="Back to overview"
+                    onPress={() => setLanding(true)}
+                  />
+                ) : (
+                  <RepairPreview />
+                ))}
               {!supabase && (
                 <View style={local.notice}>
                   <Ionicons
