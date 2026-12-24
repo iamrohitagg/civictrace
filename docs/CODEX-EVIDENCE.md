@@ -1,24 +1,70 @@
 # CivicTrace · Codex evidence pack
 
-**Working record, 24 December 2026.** The [challenge brief](https://www.geeksforgeeks.org/build-with-codex-access-code) asks for eight stages and evidence of model choices. The table follows the eight stages in the supplied workshop brief. This retrospective links work that can be inspected. The chat metadata below records project-level usage. Participation date and solo authorship still require confirmation.
+[Try CivicTrace](https://civictrace.rohitaggarwal376.workers.dev/) · [Eight lifecycle stages](#work-that-can-be-reproduced) · [Review in two minutes](#review-in-two-minutes) · [Source and tests](https://github.com/iamrohitagg/civictrace)
 
-## Model and effort evidence
+## Submission summary
 
-The Codex desktop project history returned these five thread settings on 24 December 2026. Dates are thread creation dates in UTC. These are the recorded model identifiers and reasoning-effort labels. They are not per-turn logs. A thread can span more than one day and the settings can change.
+CivicTrace helps residents check whether a reported repair fixed the original problem. Neighbours compare photographs and vote. Two independent votes must agree for a community decision. The app records a resident’s complaint reference separately from the community verdict.
 
-| Date | Task recorded in Codex | Model | Effort |
-|---|---|---|---|
-| Dec 1 | Build CivicTrace mobile app | `gpt-6.2-astra` | Medium |
-| Dec 2 | Complete backend and mobile code | `gpt-6.2-sol` | Low |
-| Dec 2 | Review CivicTrace judging criteria | `gpt-6.3-astra` | Low |
-| Dec 21 | Deploy backend to Cloudflare | `gpt-6.3-astra` | Low |
-| Dec 24 | Deploy mobile backend to Cloudflare | `gpt-6.3-astra` | Low |
+Codex helped build the shared Expo interface and backend, test the voting rules with three simulated residents, diagnose a missing database view and deploy the website. The project passed 10 mobile and 4 backend tests. GitHub Actions runs the checks on pushes and pull requests.
+
+**Activity snapshot through 24 December 2026 at 07:21:29 UTC.** This public summary includes aggregate figures and descriptive task labels. It excludes transcripts, tool arguments, raw outputs and private identifiers.
+
+## Project history
+
+The local Codex history contains 6 project chats, 44 turns, 46 user messages, 95 progress updates and 41 final responses. A turn can include several messages. Recorded turn durations total 2:08:15 (hours, minutes, seconds). This excludes idle time between turns and the unfinished turn. It does not measure human effort.
+
+| Chat | Start date (UTC) | Focus | Turns | User / Codex messages | Duration | Tokens |
+|---|---|---|---:|---:|---:|---:|
+| C01 | 2026-12-01 | Build the mobile app | 3 | 4 / 10 | 0:30:28 | 8,628,369 |
+| C02 | 2026-12-02 | Complete backend and mobile workflows | 1 | 1 / 4 | 0:06:05 | 1,034,644 |
+| C03 | 2026-12-02 | Review judging criteria and release readiness | 20 | 19 / 51 | 0:42:58 | 26,991,690 |
+| C04 | 2026-12-21 | Plan Cloudflare deployment | 1 | 1 / 2 | 0:00:52 | 106,460 |
+| C05 | 2026-12-24 | Deploy and verify CivicTrace | 16 | 17 / 59 | 0:44:16 | 27,950,533 |
+| C06 | 2026-12-24 | Prepare the challenge submission | 3 | 4 / 10 | 0:03:36 | 1,131,282 |
+
+## Models and reasoning effort
+
+| Model | Effort | Usage records | Input | Cached within input | Output | Total |
+|---|---|---:|---:|---:|---:|---:|
+| gpt-6.2-astra | medium | 76 | 7,923,735 | 7,821,824 | 44,752 | 7,968,487 |
+| gpt-6.2-sol | low | 127 | 10,864,330 | 10,517,021 | 40,580 | 10,904,910 |
+| gpt-6.3-astra | low | 426 | 46,850,422 | 46,063,096 | 119,159 | 46,969,581 |
+
+Across 629 usage records, **65,842,978 tokens** comprise 65,638,487 input (64,401,941 cached) and 204,491 output (12,580 reasoning tokens included). Model calls repeatedly process shared context. These totals cannot establish cost or unique text length.
+
+## Recorded capabilities
+
+| Capability | Events |
+|---|---:|
+| Shell commands | 516 |
+| Browser and computer interaction | 29 |
+| Web search | 22 |
+| Image inspection | 11 |
+| Running summary updates | 9 |
+| Chat listing | 3 |
+| Chat retrieval | 3 |
+| Image generation | 3 |
+| File change events | 2 |
+| Plugin search | 1 |
+| GitHub repository lookup | 1 |
+| **Total** | **600** |
+
+## Counting method
+
+The snapshot covers six locally indexed CivicTrace chats. Of 44 turns, 40 completed, one failed, two were interrupted and one was still running. It excludes 11 automated review threads, deleted chats, activity on other devices and work after the cutoff.
+
+Message counts come from visible history. Tool events include attempts. A shell command can perform several actions, including edits. Usage records count distinct model responses within each chat. They include tool activity, so individual messages cannot reliably be assigned token totals.
+
+Model labels come from response records for 499 calls and from the associated turn settings for the remaining 130. Effort comes from turn settings. The same chat can use multiple models.
+
+All token totals use response records. For C03 those records sum to 26,991,690 tokens, while the chat counter reports 26,745,060. The reason for the 246,630 difference is unknown. C06 was still active at the cutoff.
 
 **Retrospective assessment.** Initial architecture involved coupled decisions about navigation, authentication and shared contracts. Medium effort is a reasonable fit for that scope. For narrower deployment tasks, a dry run and an observable endpoint gave quick feedback. Low effort alone was insufficient assurance for the live database. Health and authentication checks passed even while the dashboard was broken. The read-only query and post-migration checks below provided stronger evidence. The history does not establish that these trade-offs motivated the original choices.
 
 ## From a Codex suggestion to a verified change
 
-The request to resolve outstanding mobile advisories exposed the limits of a single automated check. The Dec 24 thread records Low effort. There is no evidence of a switch to a different model during this task. We used package audits for triage, a clean installation to test reproducibility, and native builds for platform behaviour. The choice to add each check came from an observed failure.
+The request to resolve outstanding mobile advisories exposed the limits of a single automated check. The deployment chat (C05) recorded low effort. We used package audits for triage, a clean installation to test reproducibility, and native builds for platform behaviour. The choice to add each check came from an observed failure.
 
 | Initial signal | Counterexample | Decision and evidence |
 |---|---|---|
@@ -49,7 +95,7 @@ The design keeps those events separate. The proposer cannot vote on their own re
 
 ## One debugging session
 
-The website displayed a generic request error after the user selected Use my location. Codex ran read-only dashboard queries with a random user ID. PostgreSQL returned 42P01 for civic.visible_issues. The base table existed and had zero rows. Migration 002 was applied in a transaction with both dashboard checks before commit. Fresh read-only checks with and without test coordinates succeeded. The website now distinguishes denied location access, unavailable location, timeout, connectivity and a server failure. The original user's signed-in browser session remains unverified.
+The website displayed a generic request error after the user selected Use my location. Codex ran read-only dashboard queries with a random user ID. PostgreSQL returned 42P01 for civic.visible_issues. The base table existed and had zero rows. Migration 002 was applied in a transaction with both dashboard checks before commit. Fresh read-only checks with and without test coordinates succeeded. The website now distinguishes denied location access, unavailable location, timeout, connectivity and a server failure. The original signed-in session remains unverified.
 
 ## Review in two minutes
 
@@ -69,16 +115,16 @@ The website displayed a generic request error after the user selected Use my loc
 ## Published build
 
 - [Backend, mobile and environment changes](https://github.com/iamrohitagg/civictrace/commit/f12bab6), [interactive walkthrough](https://github.com/iamrohitagg/civictrace/commit/1fa791e) and [automation](https://github.com/iamrohitagg/civictrace/commit/d3aa166) were published as feature groups on December 24. These commits group existing work and do not recreate earlier development history.
-- Cloudflare website version `4b99cfd0-f8ff-4d1c-b04d-5a76b8e27717` served the landing page at 1280 and 375 CSS pixels. The comparison measured 647 × 431 and 335 × 223 respectively. A public practice vote sequence of verify, dispute, dispute produced Disputed. Real reporting opened the sign-in form.
+- The tested Cloudflare build served the landing page at 1280 and 375 CSS pixels. The comparison measured 647 × 431 and 335 × 223 respectively. A public practice vote sequence of verify, dispute, dispute produced Disputed. Real reporting opened the sign-in form.
 - Android and iOS JavaScript exports succeeded. No physical device results are claimed.
 
 ## Resident pilot · awaiting responses
 
-On 24 December 2026 at 06:33 UTC, the private report and a direct aggregate query against Cloudflare D1 both showed **0 volunteer submissions**. Five single-use invitations were active and unused. The number actually sent is unknown, so a response rate cannot be calculated. The hosted form was reachable. A separate technical test was excluded from participant data.
+On 24 December 2026 at 06:33 UTC, the private report and a direct aggregate query against Cloudflare D1 both showed **0 volunteer submissions**. The number actually sent is unknown, so a response rate cannot be calculated. The hosted form was reachable. A separate technical test was excluded from participant data.
 
 The [guided protocol](PILOT.md) asks whether participants recognise a split vote and distinguish resident agreement from official closure. Task completion, ease ratings and comprehension remain unmeasured. There are no resident quotes, feedback-driven fixes or retest results to report at this checkpoint.
 
-The baseline remains website version `fe85dbfe-393c-4c23-8dbd-d56134ba429a`. Preserve that version for the initial round. When feedback arrives, report counts including people who could not finish, then link each selected issue to the change, regression test and follow-up observation. Publish only de-identified results within the consent provided.
+Keep the pilot experience consistent during the initial round. When feedback arrives, report counts including people who could not finish, then link each selected issue to the change, regression test and follow-up observation. Publish only de-identified results within the consent provided.
 
 ## Reproduce the checks
 

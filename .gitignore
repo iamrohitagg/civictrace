@@ -19,3 +19,6 @@ coverage/
 /mobile/google-services.json
 
 /.pilot-private/
+
+/CivicTrace-private.zip
+/CivicTrace-private/
