@@ -15,7 +15,8 @@
     "prebuild": "npm run export:web",
     "cf:deploy": "node deploy-worker.mjs",
     "cf:check": "wrangler deploy --dry-run",
-    "cf:site": "npm run export:web --prefix ../mobile -- --clear && wrangler deploy --config wrangler.site.jsonc"
+    "cf:site": "npm run export:web --prefix ../mobile -- --clear && wrangler deploy --config wrangler.site.jsonc",
+    "pilot:report": "node pilot/report.mjs"
   },
   "dependencies": {
     "@civictrace/contracts": "file:../shared",

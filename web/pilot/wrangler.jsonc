@@ -1,0 +1,10 @@
+{
+  "name": "civictrace-feedback",
+  "main": "worker.ts",
+  "compatibility_date": "2025-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {"directory":"./site"},
+  "d1_databases": [{"binding":"DB","database_name":"civictrace-pilot","database_id":"efa4c9c8-c72d-4548-b9bf-296b5802b47c"}],
+  "triggers": {"crons":["17 2 * * *"]}
+}

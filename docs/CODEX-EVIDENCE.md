@@ -72,6 +72,14 @@ The website displayed a generic request error after the user selected Use my loc
 - Cloudflare website version `4b99cfd0-f8ff-4d1c-b04d-5a76b8e27717` served the landing page at 1280 and 375 CSS pixels. The comparison measured 647 × 431 and 335 × 223 respectively. A public practice vote sequence of verify, dispute, dispute produced Disputed. Real reporting opened the sign-in form.
 - Android and iOS JavaScript exports succeeded. No physical device results are claimed.
 
+## Resident pilot · awaiting responses
+
+On 24 December 2026 at 06:33 UTC, the private report and a direct aggregate query against Cloudflare D1 both showed **0 volunteer submissions**. Five single-use invitations were active and unused. The number actually sent is unknown, so a response rate cannot be calculated. The hosted form was reachable. A separate technical test was excluded from participant data.
+
+The [guided protocol](PILOT.md) asks whether participants recognise a split vote and distinguish resident agreement from official closure. Task completion, ease ratings and comprehension remain unmeasured. There are no resident quotes, feedback-driven fixes or retest results to report at this checkpoint.
+
+The baseline remains website version `fe85dbfe-393c-4c23-8dbd-d56134ba429a`. Preserve that version for the initial round. When feedback arrives, report counts including people who could not finish, then link each selected issue to the change, regression test and follow-up observation. Publish only de-identified results within the consent provided.
+
 ## Evidence still needed before submission
 
 - If the submission form requires original transcripts, provide redacted excerpts and any recorded rationale for the model choices. Mark unknown per-turn settings as unknown.

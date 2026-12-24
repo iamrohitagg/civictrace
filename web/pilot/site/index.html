@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CivicTrace · Resident feedback</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/form.js" defer></script>
+  </head>
+  <body>
+    <header>Civic<span>Trace</span></header>
+    <main>
+      <h1>Would you trust this repair?</h1>
+      <p id="notice" role="status">Checking your invitation…</p>
+      <noscript>Enable JavaScript to use your invitation.</noscript>
+      <form hidden>
+        <section>
+          <h2>Before you start · 4 minutes</h2>
+          <p>
+            Try a fictional footpath case. No account, photos or location
+            needed. Please do not file a real complaint. You can stop at any
+            time before submitting.
+          </p>
+          <small
+            >The project owner will see your answers linked to your invitation
+            code and may know who received it. No names or contact details are
+            requested. Results may be shared as group counts and de-identified
+            themes in the Build with Codex competition and public project
+            documentation. Individual quotes need separate permission. Responses
+            are deleted within 91 days of invitation creation. Published
+            summaries may remain.</small
+          >
+          <label
+            ><input type="checkbox" required name="consent" value="yes" />I
+            voluntarily agree to take part and to the use of my answers as
+            described.</label
+          >
+        </section>
+        <fieldset>
+          <legend>What are you using?</legend>
+          <label
+            ><input
+              type="radio"
+              name="device"
+              value="phone"
+              required
+            />Phone</label
+          ><label
+            ><input
+              type="radio"
+              name="device"
+              value="computer"
+            />Computer</label
+          ><label
+            ><input type="radio" name="device" value="tablet" />Tablet</label
+          >
+        </fieldset>
+        <section>
+          <h2>1 · Try the review</h2>
+          <p>
+            Open the site in a new tab. If already signed in, use a private
+            browser window. Choose <b>Try a repair review</b>. Compare the two
+            images. Select <b>Verify repair</b> once, then
+            <b>Dispute repair</b> once. Pause and return here.
+          </p>
+          <a
+            class="go"
+            href="https://civictrace.rohitaggarwal376.workers.dev/"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Open CivicTrace ↗</a
+          >
+        </section>
+        <fieldset>
+          <legend>What happened after those two votes?</legend>
+          <label
+            ><input type="radio" name="split" required value="verified" />The
+            repair was verified</label
+          ><label
+            ><input type="radio" name="split" value="disputed" />The repair was
+            disputed</label
+          ><label
+            ><input type="radio" name="split" value="pending" />The review
+            stayed open</label
+          ><label
+            ><input type="radio" name="split" value="unsure" />I’m not
+            sure</label
+          ><label
+            ><input type="radio" name="split" value="blocked" />I couldn’t get
+            this far</label
+          >
+        </fieldset>
+        <section>
+          <h2>2 · Finish the review</h2>
+          <p>
+            Return to the same CivicTrace tab. Choose <b>Verify repair</b> once
+            more. Read the result and come back here. If you got stuck, tell us
+            where.
+          </p>
+        </section>
+        <fieldset>
+          <legend>What does the final result tell you?</legend>
+          <label
+            ><input type="radio" name="closure" required value="official" />The
+            authority officially closed the complaint</label
+          ><label
+            ><input type="radio" name="closure" value="community" />Residents
+            agreed that the repair was complete</label
+          ><label
+            ><input type="radio" name="closure" value="unsure" />I’m not
+            sure</label
+          ><label
+            ><input type="radio" name="closure" value="blocked" />I didn’t reach
+            the result</label
+          >
+        </fieldset>
+        <fieldset>
+          <legend>Did you finish the exercise?</legend>
+          <label
+            ><input type="radio" name="task" required value="alone" />Yes,
+            without help beyond these instructions</label
+          ><label
+            ><input type="radio" name="task" value="help" />Yes, with extra
+            help</label
+          ><label><input type="radio" name="task" value="blocked" />No</label>
+        </fieldset>
+        <fieldset>
+          <legend>How easy was the review?</legend>
+          <label
+            ><input type="radio" name="ease" required value="1" />1 · Very
+            difficult</label
+          ><label
+            ><input type="radio" name="ease" value="2" />2 · Difficult</label
+          ><label
+            ><input type="radio" name="ease" value="3" />3 · Neither easy nor
+            difficult</label
+          ><label><input type="radio" name="ease" value="4" />4 · Easy</label
+          ><label
+            ><input type="radio" name="ease" value="5" />5 · Very easy</label
+          ><label
+            ><input type="radio" name="ease" value="na" />I couldn’t try
+            it</label
+          >
+        </fieldset>
+        <fieldset>
+          <legend>What should we improve first?</legend>
+          <small
+            >Describe a confusing step or tell us what worked well. Leave out
+            names, exact locations and personal information.</small
+          ><textarea
+            aria-label="First improvement"
+            name="change"
+            maxlength="600"
+            required
+          ></textarea>
+        </fieldset>
+        <fieldset>
+          <legend>Would you use this for a local problem?</legend>
+          <label
+            ><input type="radio" name="use" required value="yes" />Yes</label
+          ><label><input type="radio" name="use" value="maybe" />Maybe</label
+          ><label><input type="radio" name="use" value="no" />No</label
+          ><label for="why">Why or why not? (optional)</label
+          ><textarea id="why" name="why" maxlength="500"></textarea>
+        </fieldset>
+        <fieldset>
+          <legend>May we quote your comments without your name?</legend>
+          <label
+            ><input type="radio" required name="quote" value="no" />No, use only
+            counts and de-identified themes</label
+          ><label
+            ><input type="radio" name="quote" value="yes" />Yes, in the
+            competition and public project documentation</label
+          >
+        </fieldset>
+        <p id="error" role="alert"></p>
+        <button type="submit">Send feedback</button
+        ><small
+          >One submission per invitation. Check your answers before
+          sending.</small
+        >
+      </form>
+    </main>
+  </body>
+</html>
