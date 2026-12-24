@@ -12,7 +12,10 @@
     "check": "npm run typecheck && npm run lint && npm test",
     "export:web": "npm run export:web --prefix ../mobile",
     "predev": "npm run export:web",
-    "prebuild": "npm run export:web"
+    "prebuild": "npm run export:web",
+    "cf:deploy": "node deploy-worker.mjs",
+    "cf:check": "wrangler deploy --dry-run",
+    "cf:site": "npm run export:web --prefix ../mobile -- --clear && wrangler deploy --config wrangler.site.jsonc"
   },
   "dependencies": {
     "@civictrace/contracts": "file:../shared",
@@ -33,6 +36,7 @@
     "eslint-config-next": "^16.4.6",
     "prettier": "^3.10.1",
     "tsx": "^4.23.15",
-    "typescript": "5.9"
+    "typescript": "5.9",
+    "wrangler": "^4.177.0"
   }
 }

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import postgres from 'postgres';
 import { createClient } from '@supabase/supabase-js';
 import type { z } from 'zod';
@@ -17,8 +18,25 @@ function env(name: string) {
     throw new HttpError(503, 'The service is awaiting configuration.');
   return value;
 }
+const requestPool = new AsyncLocalStorage<ReturnType<typeof postgres>>();
+
+export async function withWorkerDatabase<T>(run: () => Promise<T>) {
+  const db = postgres(env('DATABASE_URL'), {
+    prepare: false,
+    max: 1,
+    connect_timeout: 10,
+  });
+  try {
+    return await requestPool.run(db, run);
+  } finally {
+    await db.end({ timeout: 2 });
+  }
+}
+
 let pool: ReturnType<typeof postgres> | undefined;
 export function database() {
+  const local = requestPool.getStore();
+  if (local) return local;
   return (pool ??= postgres(env('DATABASE_URL'), {
     prepare: false,
     max: process.env.NODE_ENV === 'test' ? 1 : 4,
@@ -67,6 +85,14 @@ export async function owned(
   photos: z.infer<typeof photo>[],
   bucketName = 'civic-evidence',
 ) {
+  if (
+    photos.some(
+      (photo) =>
+        Date.parse(photo.timestamp) > Date.now() ||
+        (photo.capturedAt && Date.parse(photo.capturedAt) > Date.now()),
+    )
+  )
+    throw new HttpError(400, 'Evidence timestamps cannot be in the future.');
   if (new Set(photos.map((p) => p.path)).size !== photos.length)
     throw new HttpError(400, 'Choose distinct photographs.');
   await Promise.all(

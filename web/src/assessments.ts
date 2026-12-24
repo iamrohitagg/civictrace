@@ -59,7 +59,7 @@ export async function findDuplicates(db: Db, body: unknown) {
   const selected = await db<{ id: string; distance: number }[]>`
     select id, distance from (
       select id, ${distanceSql(db, input.location.latitude, input.location.longitude)} distance
-      from civic.issues
+      from civic.visible_issues
       where status <> 'Community verified'
         and assessment->>'category' = ${input.assessment.category}
     ) nearby
@@ -102,10 +102,15 @@ export async function proposeResolution(
   });
   // A row lock serializes retries and case status changes for this issue.
   return db.begin(async (tx) => {
-    await requireCase(tx, id, true);
+    const issue = await requireCase(tx, id, true);
     const [prior] =
       await tx`select id from civic.reviews where issue=${id} and author=${citizen} and path=${input.photos[0].path}`;
     if (prior) return { id };
+    if (!c.proposalStates.includes(issue.status))
+      throw new HttpError(
+        409,
+        'A repair proposal is unavailable in this state.',
+      );
     await attach(tx, id, citizen, input.photos, 'Resolution');
     await tx`insert into civic.reviews(issue,author,assessment,path) values(${id},${citizen},${tx.json(review)},${input.photos[0].path})`;
     await record(

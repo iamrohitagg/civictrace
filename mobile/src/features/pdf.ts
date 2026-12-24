@@ -32,7 +32,7 @@ export async function exportComplaint(
   for (const e of images) {
     const uri = await imageData(e.url);
     figures.push(
-      `<figure><img src="${uri}" style="max-width:100%;max-height:380px"/><figcaption>${escapeHtml(e.timestamp.slice(0, 10))} · ${escapeHtml(e.id)}</figcaption></figure>`,
+      `<figure><img src="${uri}" style="max-width:100%;max-height:380px"/><figcaption>${escapeHtml(e.capturedAt?.slice(0, 10) ?? (complaint.language === 'hi' ? 'समय अज्ञात' : 'Capture time unknown'))} · ${escapeHtml(e.id)}</figcaption></figure>`,
     );
   }
   const html = `<!doctype html><html lang="${complaint.language}"><head><meta charset="utf-8"><title>CivicTrace complaint</title></head><body style="font:16px sans-serif;padding:32px;color:#172b35"><h1>CivicTrace</h1><p style="white-space:pre-wrap;line-height:1.5">${escapeHtml(complaint.body)}</p>${figures.join('')}</body></html>`;

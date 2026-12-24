@@ -33,7 +33,7 @@ export async function discover(
 ) {
   const f = filters.parse(Object.fromEntries(params));
   const b = f.bounds;
-  const rows = await db`select i.id from civic.issues i where true
+  const rows = await db`select i.id from civic.visible_issues i where true
     ${f.q ? db`and (location->>'address' ilike ${'%' + f.q + '%'} or assessment->>'title' ilike ${'%' + f.q + '%'})` : db``}
     ${f.category ? db`and assessment->>'category'=${f.category}` : db``}
     ${f.severity ? db`and assessment->>'severity'=${f.severity}` : db``}
@@ -43,7 +43,7 @@ export async function discover(
     ${f.scope === 'contributed' ? db`and exists(select from civic.evidence where issue=i.id and author=${citizen} and kind<>'Original')` : db``}
     ${f.scope === 'subscribed' ? db`and exists(select from civic.subscriptions where issue=i.id and citizen=${citizen})` : db``}
     ${b ? db`and (location->>'longitude')::float between ${b[0]} and ${b[2]} and (location->>'latitude')::float between ${b[1]} and ${b[3]}` : db``}
-    ${f.cursor ? db`and (created,id)<(select created,id from civic.issues where id=${f.cursor})` : db``}
+    ${f.cursor ? db`and (created,id)<(select created,id from civic.visible_issues where id=${f.cursor})` : db``}
     order by created desc,id desc limit 41`;
   const ids = rows.slice(0, 40).map((r) => r.id);
   return {
@@ -53,7 +53,7 @@ export async function discover(
 }
 export async function notices(db: Db, citizen: string) {
   const rows =
-    await db`select e.* from civic.events e join civic.notifications n on n.event=e.id where n.citizen=${citizen} order by e.created desc limit 60`;
+    await db`select e.* from civic.events e join civic.visible_issues i on i.id=e.issue join civic.notifications n on n.event=e.id where n.citizen=${citizen} order by e.created desc limit 60`;
   return rows.map((r) => ({
     id: r.id,
     issue: r.issue,
@@ -70,15 +70,15 @@ export async function dashboard(db: Db, citizen: string, p: URLSearchParams) {
     ? db`where ${distanceSql(db, z.coerce.number().min(-90).max(90).parse(p.get('lat')), z.coerce.number().min(-180).max(180).parse(p.get('lon')))}<=5000`
     : db``;
   const [counts] =
-    await db`select count(*)::int total,count(*) filter(where status='Community verified')::int verified from civic.issues ${where}`;
+    await db`select count(*)::int total,count(*) filter(where status='Community verified')::int verified from civic.visible_issues ${where}`;
   const [active] =
-    await db`select count(distinct c.issue)::int n from civic.complaints c join civic.issues i on i.id=c.issue where c.author=${citizen} and i.status<>'Community verified'`;
+    await db`select count(distinct c.issue)::int n from civic.complaints c join civic.visible_issues i on i.id=c.issue where c.author=${citizen} and i.status<>'Community verified'`;
   const recent =
-    await db`select * from (select id,status,updated from civic.issues ${where}) s where status<>'Community verified' order by updated desc limit 5`;
+    await db`select * from (select id,status,updated from civic.visible_issues ${where}) s where status<>'Community verified' order by updated desc limit 5`;
   const resolved =
-    await db`select * from (select id,status,updated from civic.issues ${where}) s where status='Community verified' order by updated desc limit 5`;
+    await db`select * from (select id,status,updated from civic.visible_issues ${where}) s where status='Community verified' order by updated desc limit 5`;
   const events =
-    await db`select e.* from civic.events e join (select id from civic.issues ${where}) s on s.id=e.issue order by created desc limit 6`;
+    await db`select e.* from civic.events e join (select id from civic.visible_issues ${where}) s on s.id=e.issue order by created desc limit 6`;
   return {
     ...counts,
     open: counts.total - counts.verified,

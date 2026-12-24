@@ -18,7 +18,7 @@ The executable contract lives in [shared/index.ts](../shared/index.ts). Supply t
 | POST /api/issues/:id/escalate | language en or hi | Escalation draft ID |
 | POST /api/issues/:id/complaints/:complaintId/submit | reference and optional ack | Issue ID. Records a citizen’s submission to an external authority |
 | POST /api/issues/:id/verify-resolution | photos | Issue ID. Fetch detail for the pending citizen review |
-| POST /api/issues/:id/resolution-vote | reviewId and decision verify, dispute or reopen | Issue ID. Verification requires another citizen and the latest eligible assessment |
+| POST /api/issues/:id/resolution-vote | reviewId and decision verify, dispute or reopen | Case ID after recording an independent vote |
 | GET /api/notifications | — | Latest 60 notifications for this citizen |
 | POST /api/devices/register | token and enabled | ok boolean |
 | POST /api/jobs/notifications | Scheduler bearer secret | Number of push tickets accepted |
@@ -26,3 +26,13 @@ The executable contract lives in [shared/index.ts](../shared/index.ts). Supply t
 A capture includes one to five timestamped photo references, location with GPS accuracy and address, and optional notes represented by an empty string when omitted. Upload compressed JPEGs to the private civic-evidence bucket at user-uuid/file-uuid.jpg. Acknowledgement JPEGs and PDFs use the civic-acknowledgements bucket. The server verifies ownership and object metadata. Read URLs expire after one hour. Only the complaint owner receives its acknowledgement URL.
 
 Report creation, evidence attachment, timeline updates and notification fan-out use transactions. Citizens compare original and updated photographs. The resolution vote checks the latest review inside a row lock to prevent a stale vote from verifying a newer claim.
+
+## Evidence and integrity rules
+
+Photos accept `source` (camera or gallery), `capturedAt` (UTC ISO string) and `gps` (latitude, longitude and optional nullable accuracy in metres). These optional fields also appear on case evidence. The required `timestamp` falls back to the time added when capture time is unknown. Future values in either time field are rejected. Older records may omit all provenance. Metadata is client supplied and unverified. Case viewers can see photo coordinates. The first available photo GPS sets the report location, with a current fix as fallback. EXIF times without an offset use the device time zone.
+
+Proposals are accepted for Reported, Community confirmed, Complaint prepared, Submitted and Reopened cases. Detail includes `votes` with numeric `verify`, `dispute`, `reopen`, `required` and the viewer's decision `mine` or null. Each citizen except the proposer has one replaceable vote per review and status. Two matching votes trigger a change. Verify applies to eligible reported resolutions, dispute to reported or verified resolutions, and reopen to disputed or verified cases.
+
+Hourly limits per citizen are 40 issue creations, 40 evidence requests, 10 complaint drafts, 5 escalation drafts and 15 flags. Exceeding a limit returns HTTP 429. Drafts do not notify subscribers. Escalation requires the caller's submitted reference on a case that is not community verified.
+
+Admin-only `GET /api/admin/flags` returns an array of objects with `id`, `title`, `moderation` (visible or hidden) and `reasons` (strings). Admin-only `POST /api/admin/flags/:id` accepts `action` (restore or remove) and returns `{id}`. See [moderation setup](../web/README.md#moderation).

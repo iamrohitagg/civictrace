@@ -8,7 +8,7 @@ export async function POST(req: Request) {
   const db = database();
   await db.begin(async (tx) => {
     const due =
-      await tx`insert into civic.reminders select id,date_trunc('week',now())::date from civic.issues where status='Submitted' and updated<now()-interval '14 days' on conflict do nothing returning issue`;
+      await tx`insert into civic.reminders select id,date_trunc('week',now())::date from civic.visible_issues where status='Submitted' and updated<now()-interval '14 days' on conflict do nothing returning issue`;
     for (const r of due) {
       const [event] =
         await tx`insert into civic.events(issue,label) values(${r.issue},'Escalation reminder for pending complaint') returning id`;
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
  update civic.push_jobs j set attempts=attempts+1,available=now()+interval '10 minutes' from ready where j.id=ready.id returning j.*`;
   if (!jobs.length) return Response.json({ sent: 0 });
   const payload =
-    await db`select j.id,j.token,e.issue,e.label from civic.push_jobs j join civic.notifications n on n.id=j.notification join civic.events e on e.id=n.event join civic.devices d on d.token=j.token and d.citizen=n.citizen where j.id=any(${jobs.map((j) => j.id)}::uuid[])`;
+    await db`select j.id,j.token,e.issue,e.label from civic.push_jobs j join civic.notifications n on n.id=j.notification join civic.events e on e.id=n.event join civic.visible_issues i on i.id=e.issue join civic.devices d on d.token=j.token and d.citizen=n.citizen where j.id=any(${jobs.map((j) => j.id)}::uuid[])`;
   const stale = jobs
     .filter((j) => !payload.some((p) => p.id === j.id))
     .map((j) => j.id);

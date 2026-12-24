@@ -1,3 +1,4 @@
+import { evidenceLabel } from '../../src/features/provenance';
 import { Image, Linking, Share, View } from 'react-native';
 import CivicMap from '../../src/features/CivicMap';
 import { priorityExplanation } from '../../src/features/priority';
@@ -5,10 +6,11 @@ import { useState } from 'react';
 import { Text, TextInput } from '../../src/features/locale';
 import { useRouter } from 'expo-router';
 import { Action, Heading, Page, styles } from '../../src/design/ui';
-import { Feedback, useTask } from '../../src/features/common';
+import { Feedback, useLanguage, useTask } from '../../src/features/common';
 import { useCase } from '../../src/features/useCase';
 import { change } from '../../src/api/issues';
 export default function Detail() {
+  const { lang } = useLanguage();
   const { id, query, refresh } = useCase(),
     d = query.data,
     task = useTask(),
@@ -94,7 +96,7 @@ export default function Detail() {
       {d.evidence.map((e) => (
         <View key={e.id} style={{ gap: 6 }}>
           <Text style={styles.label}>
-            {e.kind} · {new Date(e.timestamp).toLocaleString()}
+            {e.kind} · {evidenceLabel(e, lang === 'hi')}
           </Text>
           <Image
             source={{ uri: e.url }}

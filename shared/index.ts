@@ -35,7 +35,15 @@ export const location = z.object({
   accuracy: z.number().nonnegative().nullable(),
   address: z.string().trim().max(500),
 });
-export const photo = z.object({
+export const provenance = z.object({
+  source: z.enum(['camera', 'gallery']).optional(),
+  capturedAt: z.iso.datetime().optional(),
+  gps: location
+    .pick({ latitude: true, longitude: true })
+    .extend({ accuracy: location.shape.accuracy.optional() })
+    .optional(),
+});
+export const photo = provenance.extend({
   path: z.string().regex(/^[a-f0-9-]{36}\/[a-f0-9-]{36}\.jpg$/),
   timestamp: z.iso.datetime(),
 });
@@ -75,7 +83,7 @@ export const page = z.object({
   items: z.array(summary),
   nextCursor: z.string().nullable(),
 });
-export const evidence = z.object({
+export const evidence = provenance.extend({
   id: z.uuid(),
   kind: z.enum(['Original', 'Supporting', 'Resolution']),
   url: z.url(),
@@ -100,6 +108,13 @@ export const detail = summary.extend({
   confirmed: z.boolean(),
   mine: z.boolean(),
   canVote: z.boolean(),
+  votes: z.object({
+    verify: z.number(),
+    dispute: z.number(),
+    reopen: z.number(),
+    required: z.number(),
+    mine: z.enum(['verify', 'dispute', 'reopen']).nullable(),
+  }),
 });
 export const matches = z.array(
   z.object({
@@ -193,3 +208,36 @@ export const reportDefaults: Record<
     impact: 'Local impact requires inspection.',
   },
 };
+
+export const flagQueue = z.array(
+  z.object({
+    id: z.uuid(),
+    title: z.string(),
+    moderation: z.enum(['visible', 'hidden']),
+    reasons: z.array(z.string()),
+  }),
+);
+export const moderationAction = z.object({
+  action: z.enum(['restore', 'remove']),
+});
+export const proposalStates = [
+  'Reported',
+  'Community confirmed',
+  'Complaint prepared',
+  'Submitted',
+  'Reopened',
+];
+
+// Call only after checking eligibility and counting distinct voters in this round.
+export const confirmationsRequired = 2;
+export function reviewResult(
+  decision: z.infer<typeof vote>['decision'],
+  matchingVotes: number,
+) {
+  if (matchingVotes < confirmationsRequired) return null;
+  return ({
+    verify: 'Community verified',
+    dispute: 'Disputed',
+    reopen: 'Reopened',
+  } as const)[decision];
+}

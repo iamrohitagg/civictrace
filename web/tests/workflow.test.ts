@@ -8,7 +8,7 @@ import { database } from '../src/context';
 import { POST as deliver } from '../app/api/jobs/notifications/route';
 import { migrate } from './fixture';
 
-test('two citizens report, contribute, record a reference, verify and dispute a repair', async () => {
+test('three citizens report, contribute, record a reference, verify and dispute a repair', async () => {
   const pg = new PGlite();
   await migrate(pg);
   const server = new PGLiteSocketServer({
@@ -24,7 +24,7 @@ test('two citizens report, contribute, record a reference, verify and dispute a 
   process.env.SUPABASE_URL = 'https://project.example.test';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'fixture-key';
 
-  const users = [crypto.randomUUID(), crypto.randomUUID()];
+  const users = Array.from({ length: 3 }, () => crypto.randomUUID());
   for (const id of users)
     await pg.query('insert into auth.users values($1)', [id]);
   const assessment: c.Assessment = {
@@ -89,7 +89,14 @@ test('two citizens report, contribute, record a reference, verify and dispute a 
   try {
     const input = {
       location,
-      photos: [photo(0)],
+      photos: [
+        {
+          ...photo(0),
+          source: 'gallery',
+          capturedAt: '2020-01-01T12:00:00.000Z',
+          gps: { latitude: 28, longitude: 77 },
+        },
+      ],
       description: '',
       assessment,
       requestId: crypto.randomUUID(),
@@ -103,9 +110,26 @@ test('two citizens report, contribute, record a reference, verify and dispute a 
       c.assessment.parse(await call('ai/analyze-issue', 0, input)).category,
       'Other',
     );
+    await assert.rejects(
+      call('issues', 0, {
+        ...input,
+        photos: [{ ...photo(0), timestamp: '2099-01-01T00:00:00.000Z' }],
+      }),
+      /future/,
+    );
     caseId = c.resultId.parse(await call('issues', 0, input)).id;
     assert.equal(c.resultId.parse(await call('issues', 0, input)).id, caseId);
     const base = 'issues/' + caseId;
+    const originalPhoto = c.detail.parse(await call(base)).evidence[0];
+    assert.equal(originalPhoto.source, 'gallery');
+    assert.equal(originalPhoto.capturedAt, input.photos[0].capturedAt);
+    assert.deepEqual(originalPhoto.gps, input.photos[0].gps);
+    await assert.rejects(
+      call(base + '/evidence', 1, {
+        photos: [{ ...photo(1), capturedAt: '2099-01-01T00:00:00.000Z' }],
+      }),
+      /future/,
+    );
     assert.equal(
       c.matches.parse(await call('issues/find-duplicates', 1, input))[0].issue
         .id,
@@ -137,6 +161,13 @@ test('two citizens report, contribute, record a reference, verify and dispute a 
     await call(base + '/evidence', 1, mixed);
     await call(base + '/confirm', 1, {});
     await call(base + '/confirm', 1, {});
+    await assert.rejects(
+      call(base + '/escalate', 0, { language: 'en' }),
+      /submitted/,
+    );
+    const beforeDraft = await call('notifications', 0);
+    await call(base + '/complaints', 1, { language: 'en' });
+    assert.deepEqual(await call('notifications', 0), beforeDraft);
     const comp = c.resultId.parse(
       await call(base + '/complaints', 0, { language: 'hi' }),
     );
@@ -148,6 +179,7 @@ test('two citizens report, contribute, record a reference, verify and dispute a 
         .items.length,
       1,
     );
+    await call(base + '/escalate', 0, { language: 'en' });
     const sql = database();
     await sql`update civic.issues set updated=now()-interval '15 days' where id=${caseId}`;
     process.env.CRON_SECRET = 'fixture-worker';
@@ -164,18 +196,60 @@ test('two citizens report, contribute, record a reference, verify and dispute a 
     assert.equal(d.review?.confidence, undefined);
     assert.equal(d.supporters, 2);
     assert.equal(d.evidence.filter((e) => e.kind === 'Supporting').length, 2);
-    assert.equal(d.complaints[0].reference, 'REF-1');
+    assert.ok(d.complaints.some((item) => item.reference === 'REF-1'));
     const body = { reviewId: d.review!.id, decision: 'verify' };
     await assert.rejects(
       call(base + '/resolution-vote', 0, body),
       /independent/,
     );
     await call(base + '/resolution-vote', 1, body);
+    await call(base + '/resolution-vote', 1, body);
+    const pending = c.detail.parse(await call(base));
+    assert.equal(pending.status, 'Resolution reported');
+    assert.equal(pending.votes.verify, 1);
+    await assert.rejects(
+      call(base + '/resolution-vote', 0, { ...body, decision: 'dispute' }),
+      /independent/,
+    );
+    await call(base + '/resolution-vote', 2, body);
     assert.equal(c.detail.parse(await call(base)).status, 'Community verified');
+    await assert.rejects(
+      call(base + '/verify-resolution', 1, { photos: [photo(1)] }),
+      /proposal/,
+    );
     await call(base + '/resolution-vote', 1, { ...body, decision: 'dispute' });
+    assert.equal(c.detail.parse(await call(base)).status, 'Community verified');
+    await call(base + '/resolution-vote', 2, { ...body, decision: 'dispute' });
     assert.equal(c.detail.parse(await call(base)).status, 'Disputed');
     assert.ok(c.notices.parse(await call('notifications')).length);
+    for (const user of [1, 2]) {
+      await call(base + '/resolution-vote', user, {
+        ...body,
+        decision: 'reopen',
+      });
+      assert.equal(
+        c.detail.parse(await call(base)).status,
+        user === 1 ? 'Disputed' : 'Reopened',
+      );
+    }
+    for (const action of ['complaints', 'escalate', 'evidence', 'flag']) {
+      await sql`insert into civic.write_usage values(${users[0]},${action},date_trunc('hour',now()),100) on conflict(citizen,operation,hour) do update set calls=100`;
+      await assert.rejects(call(base + '/' + action, 0, {}), /limit/);
+      await sql`delete from civic.write_usage where citizen=${users[0]} and operation=${action}`;
+    }
 
+    process.env.CIVIC_ADMIN_IDS = users[2];
+    await assert.rejects(call('admin/flags', 1), /admin/i);
+    for (const user of [0, 0, 1])
+      await call(base + '/flag', user, { reason: 'Spam' });
+    assert.equal(c.detail.parse(await call(base)).id, caseId);
+    await call(base + '/flag', 2, { reason: 'Spam' });
+    await assert.rejects(call(base), /not found/);
+    assert.equal(c.stats.parse(await call('home')).total, 0);
+    assert.equal(c.flagQueue.parse(await call('admin/flags', 2))[0].id, caseId);
+    await call('admin/flags/' + caseId, 2, { action: 'restore' });
+    assert.equal(c.detail.parse(await call(base)).id, caseId);
+    await sql`delete from civic.write_usage where citizen=${users[0]} and operation='issues'`;
     for (let i = 0; i < 40; i++) {
       await call('issues', 0, {
         ...input,
@@ -193,6 +267,17 @@ test('two citizens report, contribute, record a reference, verify and dispute a 
       await call('issues', 0, undefined, '?cursor=' + first.nextCursor),
     );
     assert.equal(last.items.length, 1);
+    await assert.rejects(
+      call('issues', 0, {
+        ...input,
+        requestId: crypto.randomUUID(),
+        photos: [photo(0)],
+      }),
+      /limit/,
+    );
+    await call(base + '/flag', 1, { reason: 'Spam' });
+    await call('admin/flags/' + caseId, 2, { action: 'remove' });
+    await assert.rejects(call(base), /not found/);
     assert.ok(first.items.every((issue) => issue.id !== last.items[0].id));
   } finally {
     global.fetch = original;

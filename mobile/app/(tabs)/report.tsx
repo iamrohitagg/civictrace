@@ -58,7 +58,8 @@ export default function Report() {
 
   async function analyze() {
     setProgress('Locating this site…');
-    const location = await locate();
+    const gps = photos.find((photo) => photo.gps)?.gps;
+    const location = await locate(gps);
     const data = {
       location,
       description: notes,
@@ -124,8 +125,8 @@ export default function Report() {
           />
           <Text style={styles.body}>
             {t(
-              'At the site, use your current location for this report.',
-              'घटनास्थल पर अपनी वर्तमान स्थिति का उपयोग करें।',
+              'The first available photo GPS sets the site. Without it, prepare the report at the site using current GPS.',
+              'पहली उपलब्ध फ़ोटो का GPS इस्तेमाल होगा। GPS न होने पर घटनास्थल पर रिपोर्ट तैयार करें।',
             )}
           </Text>
           <Action
@@ -138,7 +139,11 @@ export default function Report() {
       {assessment && !matches && (
         <>
           <Text style={styles.body}>
-            {capture?.location.address} ·{' '}
+            {capture?.location.address ||
+              [capture?.location.latitude, capture?.location.longitude].join(
+                ', ',
+              )}{' '}
+            ·{' '}
             {capture?.location.accuracy != null
               ? 'GPS ±' + Math.round(capture.location.accuracy) + ' m'
               : 'GPS accuracy unavailable'}

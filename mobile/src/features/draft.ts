@@ -1,10 +1,10 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { z } from 'zod';
-import { assessment, capture } from '@civictrace/contracts';
+import { assessment, capture, provenance } from '@civictrace/contracts';
 const draft = z.object({
   photos: z
     .array(
-      z.object({
+      provenance.extend({
         uri: z.string(),
         id: z.uuid(),
         width: z.number(),

@@ -1,3 +1,5 @@
+import { readGallery } from './gallery';
+import { evidenceLabel, type Metadata } from './provenance';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Picker from 'expo-image-picker';
 import * as Manipulator from 'expo-image-manipulator';
@@ -11,16 +13,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Capture } from '@civictrace/contracts';
 import { supabase } from '../auth/supabase';
 import { Action, styles } from '../design/ui';
-import { Feedback, useTask } from './common';
+import { Feedback, useTask, useLanguage } from './common';
 
-export type LocalPhoto = {
+export type LocalPhoto = Metadata & {
   uri: string;
   timestamp: string;
   id: string;
   width: number;
   height: number;
 };
-export async function locate(): Promise<Capture['location']> {
+async function currentFix() {
   const { granted } = await Location.requestForegroundPermissionsAsync();
   if (!granted)
     throw new Error(
@@ -29,12 +31,25 @@ export async function locate(): Promise<Capture['location']> {
   const { coords } = await Location.getCurrentPositionAsync({
     accuracy: Location.Accuracy.High,
   });
-  const address = await Location.reverseGeocodeAsync(coords).catch(() => []);
-  const a = address[0];
   return {
     latitude: coords.latitude,
     longitude: coords.longitude,
     accuracy: coords.accuracy,
+  };
+}
+export async function locate(
+  gps?: Metadata['gps'],
+): Promise<Capture['location']> {
+  const coords = gps ?? (await currentFix());
+  const address =
+    Platform.OS === 'web'
+      ? []
+      : await Location.reverseGeocodeAsync(coords).catch(() => []);
+  const a = address[0];
+  return {
+    latitude: coords.latitude,
+    longitude: coords.longitude,
+    accuracy: coords.accuracy ?? null,
     address: a
       ? [a.street, a.district, a.city, a.region].filter(Boolean).join(', ')
       : '',
@@ -51,23 +66,24 @@ export function Photos({
   disabled?: boolean;
   limit?: number;
 }) {
+  const { lang } = useLanguage();
   const [, permission] = useCameraPermissions(),
     [camera, setCamera] = useState(false),
     [ready, setReady] = useState(false);
   const ref = useRef<CameraView>(null),
     task = useTask();
   const add = (p: { uri: string; width: number; height: number }) => ({
-    ...p,
+    uri: p.uri,
+    width: p.width,
+    height: p.height,
     timestamp: new Date().toISOString(),
     id: Crypto.randomUUID(),
   });
   return (
     <View style={{ gap: 10 }}>
       {value.map((p, i) => (
-        <View
-          key={p.id}
-          style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}
-        >
+        <View key={p.id} style={{ gap: 8 }}>
+          <Text style={styles.body}>{evidenceLabel(p, lang === 'hi')}</Text>
           <Image
             accessibilityLabel={'Evidence ' + (i + 1)}
             source={{ uri: p.uri }}
@@ -104,13 +120,21 @@ export function Photos({
               task.run(async () => {
                 const selection = await Picker.launchImageLibraryAsync({
                   mediaTypes: ['images'],
+                  exif: true,
                   allowsMultipleSelection: limit - value.length > 1,
                   selectionLimit: limit - value.length,
                 });
                 if (!selection.canceled)
                   onChange([
                     ...value,
-                    ...selection.assets.slice(0, limit - value.length).map(add),
+                    ...(await Promise.all(
+                      selection.assets
+                        .slice(0, limit - value.length)
+                        .map(async (asset) => ({
+                          ...add(asset),
+                          ...(await readGallery(asset)),
+                        })),
+                    )),
                   ]);
               })
             }
@@ -143,7 +167,20 @@ export function Photos({
                 const photo = await ref.current?.takePictureAsync({
                   quality: 0.85,
                 });
-                if (photo) onChange([...value, add(photo)]);
+                if (photo) {
+                  const item = add(photo);
+                  setCamera(false);
+                  const fix = await currentFix().catch(() => undefined);
+                  onChange([
+                    ...value,
+                    {
+                      ...item,
+                      source: 'camera',
+                      capturedAt: item.timestamp,
+                      gps: fix,
+                    },
+                  ]);
+                }
                 setCamera(false);
               })
             }
@@ -209,7 +246,13 @@ export async function upload(
       throw new Error(
         'Evidence upload failed. Check your connection and retry.',
       );
-    const ref = { path, timestamp: p.timestamp };
+    const ref = {
+      path,
+      timestamp: p.capturedAt ?? p.timestamp,
+      source: p.source,
+      capturedAt: p.capturedAt,
+      gps: p.gps,
+    };
     cache.set(p.id, ref);
     photos.push(ref);
   }

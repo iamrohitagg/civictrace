@@ -11,3 +11,9 @@ coverage/
 *.tsbuildinfo
 
 /web/public/expo-site/
+
+*firebase-adminsdk*.json
+.wrangler/
+.dev.vars*
+
+/mobile/google-services.json

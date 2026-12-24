@@ -58,7 +58,7 @@ export default function Complaints() {
             disabled={task.busy}
             onPress={() => task.run(() => generate('complaints'))}
           />
-          {issue.complaints.length > 0 &&
+          {issue.complaints.some((item) => item.mine && item.reference) &&
             issue.status !== 'Community verified' && (
               <Action
                 secondary

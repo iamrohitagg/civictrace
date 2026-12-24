@@ -11,7 +11,10 @@ export function draft(d: Detail, language: 'hi' | 'en', escalate: boolean) {
     .filter(Boolean)
     .join(', ');
   const evidence = d.evidence
-    .map((e) => `${e.timestamp.slice(0, 10)} · ${e.id}`)
+    .map(
+      (e) =>
+        `${e.capturedAt?.slice(0, 10) ?? (language === 'hi' ? 'समय अज्ञात' : 'Capture time unknown')} · ${e.id}`,
+    )
     .join('\n');
   if (language === 'hi')
     return `सेवा में,\n${d.department}\n\nविषय — ${escalate ? 'लंबित शिकायत पर अनुस्मारक' : 'नागरिक समस्या की शिकायत'}\n\nमहोदय/महोदया,\n${place} पर निम्न समस्या दर्ज की गई है।\n\n${d.title}\n${d.description}\n\nसंभावित जन प्रभाव — ${d.impact}\nनागरिक समर्थक — ${d.supporters}\nदिनांक सहित साक्ष्य संदर्भ —\n${evidence}\n\nकृपया स्थान का निरीक्षण कर आवश्यक सुधार करें तथा कार्रवाई की स्थिति लिखित रूप में साझा करें।\n\nकेस — ${d.id}${refs ? '\nआधिकारिक संदर्भ — ' + refs : ''}`;

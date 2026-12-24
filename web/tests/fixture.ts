@@ -6,4 +6,7 @@ export async function migrate(db: PGlite) {
   await db.exec(
     await readFile('supabase/migrations/001_civictrace.sql', 'utf8'),
   );
+  await db.exec(
+    await readFile('supabase/migrations/002_integrity.sql', 'utf8'),
+  );
 }

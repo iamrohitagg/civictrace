@@ -1,3 +1,4 @@
+import { confirmationsRequired } from '@civictrace/contracts';
 import type { Db } from './context';
 import { HttpError, signedUrls } from './context';
 import type { Capture, Issue, Detail } from '@civictrace/contracts';
@@ -8,7 +9,7 @@ export async function summaries(db: Db, ids: string[]): Promise<Issue[]> {
   const records =
     await db`select i.*, (select path from civic.evidence where issue=i.id and kind='Original' order by created,id limit 1) cover,
    (select count(*)::int from (select citizen from civic.confirmations where issue=i.id union select author from civic.evidence where issue=i.id and kind in ('Original','Supporting')) citizens) supporters
-   from civic.issues i where i.id=any(${ids}::uuid[])`;
+   from civic.visible_issues i where i.id=any(${ids}::uuid[])`;
   const covers = await signedUrls(
     records.flatMap((r) => (r.cover ? [r.cover] : [])),
   );
@@ -28,7 +29,7 @@ export async function summaries(db: Db, ids: string[]): Promise<Issue[]> {
 }
 export async function requireCase(db: Db, id: string, lock = false) {
   const [row] =
-    await db`select * from civic.issues where id=${id} ${lock ? db`for update` : db``}`;
+    await db`select * from civic.visible_issues where id=${id} ${lock ? db`for update` : db``}`;
   if (!row) throw new HttpError(404, 'Issue not found.');
   return row;
 }
@@ -38,10 +39,12 @@ export async function record(
   citizen: string,
   label: string,
   status?: string,
+  notify = true,
 ) {
   await db`update civic.issues set updated=now(),status=coalesce(${status ?? null},status) where id=${id}`;
   const [event] =
     await db`insert into civic.events(issue,label) values(${id},${label}) returning id`;
+  if (!notify) return;
   await db`insert into civic.notifications(event,citizen) select ${event.id},citizen from civic.subscriptions where issue=${id} and citizen<>${citizen}`;
 }
 export async function attach(
@@ -56,9 +59,14 @@ export async function attach(
     author: citizen,
     kind,
     path: photo.path,
-    captured: photo.timestamp,
+    captured: photo.capturedAt ?? photo.timestamp,
+    provenance: db.json({
+      source: photo.source ?? null,
+      capturedAt: photo.capturedAt ?? null,
+      gps: photo.gps ?? null,
+    }),
   }));
-  await db`insert into civic.evidence ${db(rows, 'issue', 'author', 'kind', 'path', 'captured')}`;
+  await db`insert into civic.evidence ${db(rows, 'issue', 'author', 'kind', 'path', 'captured', 'provenance')}`;
 }
 export async function detail(
   db: Db,
@@ -72,9 +80,14 @@ export async function detail(
     db`select label,created from civic.events where issue=${id} order by created,id`,
     db`select * from civic.complaints where issue=${id} order by created desc`,
     db`select * from civic.reviews where issue=${id} order by created desc limit 1`,
-    db`select exists(select from civic.subscriptions where issue=${id} and citizen=${citizen}) subscribed,exists(select from civic.confirmations where issue=${id} and citizen=${citizen}) confirmed, exists(select from civic.issues where id=${id} and author=${citizen}) mine`,
+    db`select exists(select from civic.subscriptions where issue=${id} and citizen=${citizen}) subscribed,exists(select from civic.confirmations where issue=${id} and citizen=${citizen}) confirmed, exists(select from civic.visible_issues where id=${id} and author=${citizen}) mine`,
   ]);
   const review = reviews[0];
+  const ballots = review
+    ? await db`select decision,citizen from civic.review_votes where review=${review.id} and stage=${issue.status}`
+    : [];
+  const count = (decision: string) =>
+    ballots.filter((row) => row.decision === decision).length;
   const [evidenceUrls, acknowledgements] = await Promise.all([
     signedUrls([
       ...evidence.map((e) => e.path),
@@ -90,6 +103,9 @@ export async function detail(
     evidence: evidence.map((e) => ({
       id: e.id,
       kind: e.kind,
+      source: e.provenance.source ?? undefined,
+      capturedAt: e.provenance.capturedAt ?? undefined,
+      gps: e.provenance.gps ?? undefined,
       url: evidenceUrls.get(e.path)!,
       timestamp: iso(e.captured),
       created: iso(e.created),
@@ -108,6 +124,13 @@ export async function detail(
     subscribed: flags.subscribed,
     confirmed: flags.confirmed,
     mine: flags.mine,
+    votes: {
+      verify: count('verify'),
+      dispute: count('dispute'),
+      reopen: count('reopen'),
+      required: confirmationsRequired,
+      mine: ballots.find((row) => row.citizen === citizen)?.decision ?? null,
+    },
     canVote: !!review && review.author !== citizen,
     review: review
       ? {

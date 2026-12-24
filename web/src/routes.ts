@@ -1,3 +1,8 @@
+import {
+  limitWrite,
+  hideFlagged,
+  moderate,
+} from './integrity';
 import { z } from 'zod';
 import * as c from '@civictrace/contracts';
 import { database, HttpError, identity, owned } from './context';
@@ -15,6 +20,8 @@ export async function route(req: Request, path: string[]) {
   const citizen = await identity(req);
   const db = database();
   const key = path.join('/');
+  if (path[0] === 'admin' && path[1] === 'flags')
+    return moderate(db, citizen, req, path);
   const params = new URL(req.url).searchParams;
   if (req.method === 'GET') {
     if (key === 'issues') return discover(db, citizen, params);
@@ -54,6 +61,10 @@ export async function route(req: Request, path: string[]) {
   if (key === 'issues/find-duplicates') return findDuplicates(db, body);
   if (key === 'issues') {
     const input = c.report.parse(body);
+    const [previous] =
+      await db`select id from civic.issues where author=${citizen} and request_id=${input.requestId}`;
+    if (previous) return { id: previous.id };
+    await limitWrite(db, citizen, 'issues');
     await owned(citizen, input.photos);
     // The client keeps its request ID across retries to prevent duplicate cases.
     return db.begin(async (tx) => {
@@ -79,6 +90,7 @@ export async function route(req: Request, path: string[]) {
   const id = z.uuid().parse(path[1]);
   const action = path.slice(2).join('/');
   await requireCase(db, id);
+  await limitWrite(db, citizen, action);
   if (action === 'verify-resolution')
     return proposeResolution(db, id, citizen, body);
   if (action === 'complaints' || action === 'escalate') {
@@ -86,6 +98,11 @@ export async function route(req: Request, path: string[]) {
     const data = await detail(db, id, citizen);
     return db.begin(async (tx) => {
       const row = await requireCase(tx, id, true);
+      if (
+        action === 'escalate' &&
+        !data.complaints.some((item) => item.mine && item.reference)
+      )
+        throw new HttpError(409, 'A submitted complaint is required.');
       if (action === 'escalate' && row.status === 'Community verified')
         throw new HttpError(409, 'This case is already verified.');
       const [saved] =
@@ -100,6 +117,7 @@ export async function route(req: Request, path: string[]) {
         ['Reported', 'Community confirmed'].includes(row.status)
           ? 'Complaint prepared'
           : undefined,
+        false,
       );
       return { id: saved.id };
     });
@@ -154,6 +172,7 @@ export async function route(req: Request, path: string[]) {
         .object({ reason: z.string().trim().min(3).max(500) })
         .parse(body);
       await tx`insert into civic.flags values(${id},${citizen},${reason}) on conflict(issue,citizen) do update set reason=excluded.reason`;
+      await hideFlagged(tx, id);
     } else if (action === 'resolution-vote') {
       const input = c.vote.parse(body);
       const [review] =
@@ -161,10 +180,11 @@ export async function route(req: Request, path: string[]) {
       // Guard against votes cast on a review that has since been replaced.
       if (!review || review.id !== input.reviewId)
         throw new HttpError(409, 'Refresh the latest assessment.');
+      if (review.author === citizen)
+        throw new HttpError(409, 'Only independent citizens may vote.');
       if (
         input.decision === 'verify' &&
-        (review.author === citizen ||
-          issue.status !== 'Resolution reported' ||
+        (issue.status !== 'Resolution reported' ||
           !c.reviewEligible(review.assessment.outcome))
       )
         throw new HttpError(
@@ -182,11 +202,13 @@ export async function route(req: Request, path: string[]) {
         !['Resolution reported', 'Community verified'].includes(issue.status)
       )
         throw new HttpError(409, 'No current resolution to dispute.');
-      const status = {
-        verify: 'Community verified',
-        dispute: 'Disputed',
-        reopen: 'Reopened',
-      }[input.decision];
+      // A new status starts a fresh voting round on the same review.
+      await tx`insert into civic.review_votes(review,stage,citizen,decision) values(${review.id},${issue.status},${citizen},${input.decision})
+        on conflict(review,stage,citizen) do update set decision=excluded.decision`;
+      const [votes] =
+        await tx`select count(*)::int total from civic.review_votes where review=${review.id} and stage=${issue.status} and decision=${input.decision}`;
+      const status = c.reviewResult(input.decision, votes.total);
+      if (!status) return { id };
       await record(tx, id, citizen, status, status);
     } else if (reference) {
       const input = reference;
