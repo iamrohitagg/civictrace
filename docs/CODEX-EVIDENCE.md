@@ -1,6 +1,6 @@
 # CivicTrace · Codex evidence pack
 
-**Working record, 24 December 2026.** The [challenge brief](https://www.geeksforgeeks.org/build-with-codex-access-code) asks for eight stages and evidence of model choices. The stage names below describe this project. Confirm the workshop's exact labels before submission. This retrospective links work that can be inspected. The chat metadata below records project-level usage. Participation date and solo authorship still require confirmation.
+**Working record, 24 December 2026.** The [challenge brief](https://www.geeksforgeeks.org/build-with-codex-access-code) asks for eight stages and evidence of model choices. The table follows the eight stages in the supplied workshop brief. This retrospective links work that can be inspected. The chat metadata below records project-level usage. Participation date and solo authorship still require confirmation.
 
 ## Model and effort evidence
 
@@ -39,12 +39,12 @@ The design keeps those events separate. The proposer cannot vote on their own re
 | Stage | Codex-assisted work and decision | Inspect or reproduce |
 |---|---|---|
 | Understand | Traced a reported location failure. The dashboard failed even without coordinates, ruling out a GPS-only explanation. | [Dashboard queries](../web/src/discovery.ts) and incident below |
-| Plan | Split capture, discovery, complaint preparation, independent review and device validation. | [Plan](../PLAN.md), [remaining work](../TASKS.md) |
-| Design | Kept the case record separate from official submission and community verification. | [API contract](API.md), [validation schemas](../shared/index.ts) |
+| Plan | Split capture, discovery, complaint preparation, independent review and device validation. Defined separate records for complaint references and community decisions in the [API contract](API.md). | [Plan](../PLAN.md), [remaining work](../TASKS.md) |
 | Build | Reused one Expo interface across web and native. Added an interactive explanation of the vote threshold using the same decision function as the API. | Commit 041e2b7 for the earlier cross-platform work, [practice screen](../mobile/src/features/RepairPreview.tsx), [backend](../web/src/routes.ts) for current work |
 | Test | Exercised report creation, duplicate detection, complaint references, voting and disputes using isolated PostgreSQL. | [Workflow test](../web/tests/workflow.test.ts), [threshold test](../mobile/tests/repair.test.ts) |
-| Debug and review | Identified a missing database view, applied the existing migration and separated location acquisition errors from report loading failures. | [Migration](../web/supabase/migrations/002_integrity.sql), [error tests](../mobile/tests/nearby.test.ts) |
-| Deploy | Used separate Cloudflare Workers for the Expo website and API. Verified the sign-in form and unauthenticated API response. | [Website](https://civictrace.rohitaggarwal376.workers.dev/), [health](https://civictrace-api.rohitaggarwal376.workers.dev/health), [configuration](../web/wrangler.site.jsonc) |
+| Review | Identified a missing database view, applied the existing migration and separated location acquisition errors from report loading failures. | [Migration](../web/supabase/migrations/002_integrity.sql), [error tests](../mobile/tests/nearby.test.ts) |
+| Document | Wrote a credential-free practice walkthrough, documented the API and recorded release checks and device limitations. | [Setup](../README.md), [API](API.md), [release checks](RELEASE-CHECKS.md) |
+| Ship | Used separate Cloudflare Workers for the Expo website and API. Verified the sign-in form and unauthenticated API response. | [Website](https://civictrace.rohitaggarwal376.workers.dev/), [health](https://civictrace-api.rohitaggarwal376.workers.dev/health), [configuration](../web/wrangler.site.jsonc) |
 | Automate | Configured five-minute reminder processing and a read-only GitHub Actions workflow for validation on pushes and pull requests. | [Schedule](../web/wrangler.jsonc), [CI](../.github/workflows/check.yml). [Hosted check on d3aa166](https://github.com/iamrohitagg/civictrace/actions/runs/51523241034) passed. |
 
 ## One debugging session
@@ -80,9 +80,10 @@ The [guided protocol](PILOT.md) asks whether participants recognise a split vote
 
 The baseline remains website version `fe85dbfe-393c-4c23-8dbd-d56134ba429a`. Preserve that version for the initial round. When feedback arrives, report counts including people who could not finish, then link each selected issue to the change, regression test and follow-up observation. Publish only de-identified results within the consent provided.
 
-## Evidence still needed before submission
+## Reproduce the checks
 
-- If the submission form requires original transcripts, provide redacted excerpts and any recorded rationale for the model choices. Mark unknown per-turn settings as unknown.
-- Confirm the workshop date and solo eligibility. The initial repository history reviewed here contained a7ba0a8 and 041e2b7. Review the subsequent commits and corresponding CI evidence before submitting.
-- Include a consenting resident's account of the problem and an observed trial if available. Do not present the practice exercise as real-world adoption.
-- Remove credentials, personal information, precise locations and private photographs from screenshots or transcripts.
+Follow the [local setup instructions](../README.md#local-development), then run `npm run check` from the repository root. On a working tree based on `d9430bd`, TypeScript and ESLint passed for both packages. All 10 mobile tests and 4 backend tests passed. The backend suite needs permission to listen on localhost.
+
+## Project timeline
+
+The earliest recorded Codex project thread dates to December 1. The [first Git commit](https://github.com/iamrohitagg/civictrace/commit/a7ba0a8) dates to December 20. The [December 24 snapshot](https://github.com/iamrohitagg/civictrace/tree/d9430bd) includes the pilot baseline. These records alone cannot establish the participant’s challenge window or solo authorship.
