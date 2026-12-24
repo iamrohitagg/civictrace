@@ -1,6 +1,16 @@
 # CivicTrace
 
-CivicTrace lets citizens photograph a civic problem, compare nearby reports, contribute evidence, prepare an official complaint and verify a repair with before-and-after photographs.
+**Who checks that a reported repair actually fixed the problem?** CivicTrace lets residents document an issue, prepare a complaint in English or Hindi, and challenge a proposed repair. Two independent votes must agree. A citizen-entered complaint reference and a community decision are separate records.
+
+[Live website](https://civictrace.rohitaggarwal376.workers.dev/) · [Codex evidence and review guide](docs/CODEX-EVIDENCE.md) · [API health](https://civictrace-api.rohitaggarwal376.workers.dev/health)
+
+[30-second illustrated walkthrough](docs/civictrace-walkthrough.mp4) · [Automated checks](https://github.com/iamrohitagg/civictrace/actions) · [Resident trial protocol](docs/PILOT.md)
+
+![Fictional example showing a broken footpath beside the proposed repair. Both images are AI-generated.](mobile/assets/footpath-practice.jpg)
+
+### Try the voting rule locally
+
+After installing the dependencies below, run `npm run dev:web`. Choose **Try a repair review** on the web landing page. Verify once, dispute once, then dispute again. The split keeps the review open until two neighbours agree. This practice flow runs locally without credentials or writes. Real cases require authentication. Residents submit complaints to the relevant authority themselves.
 
 | Project | Contents |
 |---|---|
@@ -20,7 +30,7 @@ cp web/.env.example web/.env.local
 cp mobile/.env.example mobile/.env.local
 ```
 
-Follow [backend setup](web/README.md) to configure server credentials, apply the migration and start the API on port 3001. Configure the mobile project with the matching Supabase URL and publishable key. Set EXPO_PUBLIC_API_URL to the server origin. Desktop browsers and the iOS simulator can use http://localhost:3001. Android emulators typically reach the host at http://10.0.2.2:3001. Physical devices need a reachable LAN address or HTTPS staging origin.
+Follow [backend setup](web/README.md) to configure server credentials, apply the migrations in order and start the API on port 3001. Configure the mobile project with the matching Supabase URL and publishable key. Set EXPO_PUBLIC_API_URL to the server origin. Desktop browsers and the iOS simulator can use http://localhost:3001. Android emulators typically reach the host at http://10.0.2.2:3001. Physical devices need a reachable LAN address or HTTPS staging origin.
 
 In the mobile directory run `npm run android` or `npm run ios` for a native development build. MapLibre requires a development client. For a browser preview use `npx expo start --web --port 3000`. The website uses the same Expo Router screens as mobile. Map discovery uses Leaflet in browsers. Camera and location permissions require a secure origin or localhost.
 
@@ -28,7 +38,7 @@ Email/password sign-in works with Supabase email authentication. Enable email co
 
 ## Expo website
 
-Run `npm run build:web` followed by `npm run start --prefix web` to serve the Expo website and API together on port 3001. The product overview is at `/about`. Configure the public Supabase URL and publishable key in the mobile environment before building. Leave EXPO_PUBLIC_API_URL empty for same-origin production web requests. Native builds require an explicit reachable API URL.
+Run `npm run build:web` followed by `npm run start --prefix web` to serve the Expo website and API together on port 3001. The local Next.js server also offers a product overview at `/about`. Cloudflare serves the Expo landing page at the website root. Configure the public Supabase URL and publishable key in the mobile environment before building. Leave EXPO_PUBLIC_API_URL empty for same-origin production web requests. Native builds require an explicit reachable API URL.
 
 For hot reload use `npm run dev:web` on port 3000 with `npm run dev:backend` in a second terminal. Restart the backend development command to refresh its embedded export.
 
